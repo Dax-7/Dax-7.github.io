@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang=zh-CN>
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- SEO：canonical 防重复内容 -->
+    <link rel="canonical" href="http://dax-7.github.io/2026/12/04/can-nm-partial-networking/">
+
+    <!-- SEO：聚合页 noindex,follow 避免稀释主文章权重 -->
+    
+
+    <!-- SEO：description / keywords -->
+    <meta name="description" content="从 NM 报文的 8 字节布局讲到五态状态机与 PNC 的 48 位位图，解释一条不承载业务数据的帧，怎么让几十个 ECU 该睡的睡、该醒的醒。">
+    <meta name="keywords" content="Embedded Linux, Edge AI, C++, Linux，Jetson, NXP">
+
+    <!-- SEO：Open Graph -->
+    <meta property="og:title" content="CAN NM 与部分网络：一条报文如何决定谁醒谁睡 | Dax&amp;#39;s Tech Blog">
+    <meta property="og:description" content="从 NM 报文的 8 字节布局讲到五态状态机与 PNC 的 48 位位图，解释一条不承载业务数据的帧，怎么让几十个 ECU 该睡的睡、该醒的醒。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="http://dax-7.github.io/2026/12/04/can-nm-partial-networking/">
+    <meta property="og:site_name" content="Dax&#39;s Tech Blog">
+    <meta property="og:locale" content="zh_CN">
+    
+    <meta property="article:author" content="Dax">
+    <meta property="article:published_time" content="2026-12-04T13:00:00.000Z">
+    
+    
+
+    <!-- SEO：Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="CAN NM 与部分网络：一条报文如何决定谁醒谁睡 | Dax&amp;#39;s Tech Blog">
+    <meta name="twitter:description" content="从 NM 报文的 8 字节布局讲到五态状态机与 PNC 的 48 位位图，解释一条不承载业务数据的帧，怎么让几十个 ECU 该睡的睡、该醒的醒。">
+
+    <!-- RSS 订阅 -->
+    <link rel="alternate" type="application/rss+xml" title="Dax&#39;s Tech Blog" href="/atom.xml">
+
+    <!-- 分页 prev/next 信号 -->
+    
+    <link rel="prev" href="http://dax-7.github.io/">
+    
+    
+    <link rel="next" href="http://dax-7.github.io/">
+    
+
+    <link rel="shortcut icon" href="/img/favicon.ico">
+
+    <title>CAN NM 与部分网络：一条报文如何决定谁醒谁睡 | Dax&#39;s Tech Blog</title>
+
+    <!-- JSON-LD 结构化数据 -->
+    
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "http://dax-7.github.io/2026/12/04/can-nm-partial-networking/"
+      },
+      "headline": "CAN NM 与部分网络：一条报文如何决定谁醒谁睡",
+      "description": "从 NM 报文的 8 字节布局讲到五态状态机与 PNC 的 48 位位图，解释一条不承载业务数据的帧，怎么让几十个 ECU 该睡的睡、该醒的醒。",
+      "author": {
+        "@type": "Person",
+        "name": "Dax"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Dax&#39;s Tech Blog"
+      },
+      "datePublished": "2026-12-04T13:00:00.000Z"
+    }
+    </script>
+    
+
+    <!-- 资源提示：提前建立连接 -->
+    <link rel="preconnect" href="https://at.alicdn.com" crossorigin>
+    <link rel="dns-prefetch" href="//busuanzi.ibruce.info">
+
+    <!-- 关键 CSS：主样式同步加载 -->
+    
+<link rel="stylesheet" href="/css/aerlume.css">
+
+
+    <style>@font-face{font-family:'Aerlume Local';src:url('/fonts/TsangerYuYangT_W03_W03.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}:root{--aerlume-local-font:'Aerlume Local'}</style>
+
+    <!-- iconfont 异步加载 -->
+    <link rel="preload" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css"></noscript>
+
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+<body>
+
+<div class="site-nav-toggle" id="site-nav-toggle">
+    <button type="button" aria-controls="nav-content" aria-expanded="false" aria-label="打开站点导航">
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+    </button>
+</div>
+
+<div class="index-about">
+    <i> 随便记记 </i>
+</div>
+
+<div class="index-about-mobile">
+    <i>随便记记</i>
+</div>
+
+<div class="index-container">
+    
+    <div class="index-left is-collapsed">
+        <div class="nav is-collapsed" id="nav">
+    <button class="nav-toggle-btn" id="nav-toggle-btn" title="展开导航">
+        <svg class="nav-toggle-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+        <svg class="nav-toggle-icon-collapse" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <line x1="8" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="18" x2="20" y2="18"></line>
+        </svg>
+    </button>
+    <div class="avatar-name">
+        
+        <div class="avatar radius">
+            <img src="/img/makima_head.png" />
+        </div>
+        
+        <div class="name">
+            <i>Dax</i>
+        </div>
+    </div>
+    <div class="contents" id="nav-content" aria-label="站点导航">
+        <ul>
+            <li >
+                <a href="/">
+                    <i class="iconfont icon-shouye1"></i>
+                    <span>主页</span>
+                </a>
+            </li>
+            <li >
+                <a href="/tags">
+                    <i class="iconfont icon-biaoqian1"></i>
+                    <span>标签</span>
+                </a>
+            </li>
+            <li >
+                <a href="/archives">
+                    <i class="iconfont icon-guidang2"></i>
+                    <span>存档</span>
+                </a>
+            </li>
+            <li >
+                <a href="/about/">
+                    <i class="iconfont icon-guanyu2"></i>
+                    <span>关于</span>
+                </a>
+            </li>
+            
+            <li>
+                <button id="search" type="button" aria-label="搜索文章" aria-haspopup="dialog">
+                    <i class="iconfont icon-sousuo1"></i>
+                    <span>搜索</span>
+                </button>
+            </li>
+            
+        </ul>
+    </div>
+    
+        <div id="toc" class="toc-article">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+    </div>
+    <div id="" class="">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%88%E7%9C%8B%E8%A6%81%E8%A7%A3%E5%86%B3%E7%9A%84%E9%97%AE%E9%A2%98"><span class="toc-text">先看要解决的问题</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#NM-%E6%8A%A5%E6%96%87%EF%BC%9A%E4%B8%80%E6%9D%A1%E4%B8%8D%E4%BC%A0%E4%B8%9A%E5%8A%A1%E6%95%B0%E6%8D%AE%E7%9A%84%E5%B8%A7"><span class="toc-text">NM 报文：一条不传业务数据的帧</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%94%E6%80%81%E7%8A%B6%E6%80%81%E6%9C%BA%EF%BC%9A%E6%89%80%E6%9C%89%E4%BA%BA%E5%90%8C%E6%84%8F%E6%89%8D%E7%9D%A1"><span class="toc-text">五态状态机：所有人同意才睡</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#PNC%EF%BC%9A48-%E4%BD%8D%E4%BD%8D%E5%9B%BE%E6%98%AF%E6%80%8E%E4%B9%88%E7%AE%97%E7%9A%84"><span class="toc-text">PNC：48 位位图是怎么算的</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%90%8C%E4%B8%80%E7%A7%8D%E6%9C%BA%E5%88%B6%EF%BC%8C%E4%B8%A4%E7%A7%8D%E8%BD%BD%E4%BD%93"><span class="toc-text">同一种机制，两种载体</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8B%BC%E8%B5%B7%E6%9D%A5%EF%BC%9A%E4%B8%80%E6%9D%A1%E5%B8%A7%E6%80%8E%E4%B9%88%E5%86%B3%E5%AE%9A%E8%B0%81%E9%86%92"><span class="toc-text">拼起来：一条帧怎么决定谁醒</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9C%BA%E5%88%B6%E6%B8%85%E6%A5%9A%E4%BA%86%EF%BC%8C%E9%AA%8C%E8%AF%81%E6%89%8D%E5%BC%80%E5%A7%8B%E9%9A%BE"><span class="toc-text">机制清楚了，验证才开始难</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E7%94%A8%E7%9A%84%E8%A6%81%E7%82%B9"><span class="toc-text">可复用的要点</span></a></li></ol>
+    </div>
+</div>
+
+    
+</div>
+
+
+<div class="search-field" id="search-field" role="dialog" aria-modal="true" aria-label="搜索文章">
+    <div class="search-bg" id="search-bg"></div>
+    <div class="search-container">
+        <div class="search-input">
+            <button id="esc-search" type="button" aria-label="关闭搜索"><i class="icon-fanhui iconfont"></i></button>
+            <input id="search-input" type="search" placeholder="输入关键词，按 Enter 搜索" autocomplete="off"/>
+            <button id="begin-search" type="button">搜索</button>
+        </div>
+        <div class="search-result-container" id="search-result-container">
+
+        </div>
+    </div>
+</div>
+
+    </div>
+    
+    <div class="index-middle">
+        <!-- Main Content -->
+        <div class="post-container">
+    <div class="post-title">
+        CAN NM 与部分网络：一条报文如何决定谁醒谁睡
+    </div>
+
+<div class="post-meta">
+        <!-- <span class="attr">发布于：<span>2026-12-04 21:00:00</span></span> -->
+        <span class="attr">发布于：<span>2026-12-04</span></span>
+        
+        <span class="attr">标签：/
+        
+        <a class="tag" href="/tags/#CAN" title="CAN">CAN</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#车载网络" title="车载网络">车载网络</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#CAN NM" title="CAN NM">CAN NM</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#AUTOSAR" title="AUTOSAR">AUTOSAR</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#部分网络" title="部分网络">部分网络</a>
+        <span>/</span>
+        
+        
+        </span>
+        <span class="attr">访问：<span id="busuanzi_value_page_pv"></span>
+</span>
+</span>
+    </div>
+    <div id="toc-mobile" class="toc-article toc-mobile">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+        <button type="button" class="toc-mobile-toggle" aria-expanded="false" aria-controls="toc-mobile-list">展开</button>
+        
+    </div>
+    <div id="toc-mobile-list" class="toc-mobile-list">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%88%E7%9C%8B%E8%A6%81%E8%A7%A3%E5%86%B3%E7%9A%84%E9%97%AE%E9%A2%98"><span class="toc-text">先看要解决的问题</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#NM-%E6%8A%A5%E6%96%87%EF%BC%9A%E4%B8%80%E6%9D%A1%E4%B8%8D%E4%BC%A0%E4%B8%9A%E5%8A%A1%E6%95%B0%E6%8D%AE%E7%9A%84%E5%B8%A7"><span class="toc-text">NM 报文：一条不传业务数据的帧</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%94%E6%80%81%E7%8A%B6%E6%80%81%E6%9C%BA%EF%BC%9A%E6%89%80%E6%9C%89%E4%BA%BA%E5%90%8C%E6%84%8F%E6%89%8D%E7%9D%A1"><span class="toc-text">五态状态机：所有人同意才睡</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#PNC%EF%BC%9A48-%E4%BD%8D%E4%BD%8D%E5%9B%BE%E6%98%AF%E6%80%8E%E4%B9%88%E7%AE%97%E7%9A%84"><span class="toc-text">PNC：48 位位图是怎么算的</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%90%8C%E4%B8%80%E7%A7%8D%E6%9C%BA%E5%88%B6%EF%BC%8C%E4%B8%A4%E7%A7%8D%E8%BD%BD%E4%BD%93"><span class="toc-text">同一种机制，两种载体</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8B%BC%E8%B5%B7%E6%9D%A5%EF%BC%9A%E4%B8%80%E6%9D%A1%E5%B8%A7%E6%80%8E%E4%B9%88%E5%86%B3%E5%AE%9A%E8%B0%81%E9%86%92"><span class="toc-text">拼起来：一条帧怎么决定谁醒</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9C%BA%E5%88%B6%E6%B8%85%E6%A5%9A%E4%BA%86%EF%BC%8C%E9%AA%8C%E8%AF%81%E6%89%8D%E5%BC%80%E5%A7%8B%E9%9A%BE"><span class="toc-text">机制清楚了，验证才开始难</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E7%94%A8%E7%9A%84%E8%A6%81%E7%82%B9"><span class="toc-text">可复用的要点</span></a></li></ol>
+    </div>
+</div>
+
+    <div class="post-content ">
+        <p>车熄火以后，最怕的不是哪个功能不好用，而是第二天打不着火。车上几十个 ECU 如果熄火后还各干各的，暗电流几天就能把 12V 小电瓶耗干。可反过来，一熄火就整整齐齐全睡也不现实——门把手一拉、钥匙一靠近，总得有人先醒，还得把该醒的叫起来。</p>
+<p>所以车上的“睡”从来不是一刀切，而是一层层协商出来的。这层协商就是网络管理（Network Management，NM）；能精确到“只醒一个功能簇”的，是部分网络（Partial Networking，PNC）。这一篇把三件事拆开：NM 报文长什么样，五态状态机怎么让“谁还醒着”这件事收敛，以及 PNC 的 48 位位图怎么手算。</p>
+<span id="more"></span>
+
+<h2 id="先看要解决的问题"><a href="#先看要解决的问题" class="headerlink" title="先看要解决的问题"></a>先看要解决的问题</h2><p>整车的电源状态大致有两类失败模式。</p>
+<p>一类是<strong>睡不整齐</strong>。A 节点觉得没人用车了，先进了休眠；B 节点还在周期发报文，A 又被动醒来。大家互相拽着，谁也别想省电。另一类是<strong>醒得太宽</strong>。只是开个后备箱，结果全车几十个节点全被拉起来，暗电流瞬间上去了，扛不住一整晚。</p>
+<p>NM 要解决的就是这两件事：统一休眠，别有人偷偷醒着；按需唤醒，别全车一起醒来。它的做法不是拿一根硬线通知所有人，而是在总线上周期性地发一条“我这条网还需要保持”的报文，大家各自听着。</p>
+<h2 id="NM-报文：一条不传业务数据的帧"><a href="#NM-报文：一条不传业务数据的帧" class="headerlink" title="NM 报文：一条不传业务数据的帧"></a>NM 报文：一条不传业务数据的帧</h2><p>NM 报文是普通 CAN 数据帧，只是 CAN ID 和数据内容有约定。它不承载车速、门状态这类业务信号，只用于协商网络状态。</p>
+<p>CAN ID 按 AUTOSAR 的约定是 <code>0x500 + 源节点号</code>，有效范围 <code>0x500 ~ 0x57F</code>。源节点号 5 的 NM 帧就是 <code>0x505</code>。这个区段很规整，抓包时用一个掩码 <code>0x500 / 0x580</code> 就能把整条段的 NM 报文一次收全，不会混进业务帧。</p>
+<p>数据场是 8 字节，在我们要看的这套配置里：</p>
+<table>
+<thead>
+<tr>
+<th>字节</th>
+<th>含义</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Byte0</td>
+<td>Source Node Identifier</td>
+<td>源节点号，通常等于 CAN ID − 0x500</td>
+</tr>
+<tr>
+<td>Byte1</td>
+<td>Control Bit Vector（CBV）</td>
+<td>控制位向量</td>
+</tr>
+<tr>
+<td>Byte2 ~ Byte7</td>
+<td>User Data &#x2F; PNC 位图</td>
+<td>6 字节 &#x3D; 48 bit，对应 PNC1 ~ PNC48</td>
+</tr>
+</tbody></table>
+<p>CBV 里几个常见控制位值得认识：</p>
+<ul>
+<li><strong>Repeat Message Request</strong>：请求全网重新进入 Repeat Message 状态，用于节点检测和配置同步；</li>
+<li><strong>Active Wakeup</strong>：主动唤醒标志；</li>
+<li><strong>PNI（Partial Network Information）</strong>：表示这一帧携带的 PNC 位图有效，接收方要解析。</li>
+</ul>
+<p>这里有个坑要说在前面：<strong>不同 AUTOSAR 版本、不同厂商对 CBV 具体位号的定义可能不同，一切以 DBC 和项目配置为准。</strong> 这套配置里用 <code>0x40</code> 表示 PNI 有效，代码注释写成“主动唤醒”是简化说法，读代码时别被带偏——严格讲主动唤醒是另一个位。</p>
+<p>NM 报文和业务报文的区别，可以做成一张对照：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>NM 报文</th>
+<th>业务报文</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>目的</td>
+<td>协同网络状态</td>
+<td>传输具体信号</td>
+</tr>
+<tr>
+<td>内容</td>
+<td>源节点号、CBV、PNC 位图</td>
+<td>车速、车门、温度</td>
+</tr>
+<tr>
+<td>周期</td>
+<td>固定周期（亚秒级）</td>
+<td>按信号发送策略</td>
+</tr>
+<tr>
+<td>接收方</td>
+<td>总线上所有节点</td>
+<td>特定接收节点</td>
+</tr>
+<tr>
+<td>失效后果</td>
+<td>无法正确休眠 &#x2F; 唤醒</td>
+<td>功能数据缺失</td>
+</tr>
+</tbody></table>
+<h2 id="五态状态机：所有人同意才睡"><a href="#五态状态机：所有人同意才睡" class="headerlink" title="五态状态机：所有人同意才睡"></a>五态状态机：所有人同意才睡</h2><p>NM 的行为全在一个状态机里。这套配置对应的五个状态是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line">Bus-Sleep</span><br><span class="line">   │ 收到唤醒事件 / 收到 NM</span><br><span class="line">   ▼</span><br><span class="line">Network Mode</span><br><span class="line">   ├── Repeat Message State     收到 Repeat Message Request，短时间内快速发 NM</span><br><span class="line">   ├── Normal Operation State   自己还需要网络，周期发 NM</span><br><span class="line">   └── Ready Sleep State        自己不需要了，但仍在收别人的 NM</span><br><span class="line">   │ 所有节点都停止请求 + 超时</span><br><span class="line">   ▼</span><br><span class="line">Prepare Bus-Sleep</span><br><span class="line">   │ 等待总线安静</span><br><span class="line">   ▼</span><br><span class="line">Bus-Sleep</span><br></pre></td></tr></table></figure>
+
+<p>几个状态各自在干什么：</p>
+<ul>
+<li><strong>Bus-Sleep</strong> 不是彻底断电。总线和收发器还留着耳朵，收到 NM 或本地唤醒事件就能起来。</li>
+<li><strong>Repeat Message State</strong> 是刚醒来的临时状态。节点会加快发送节奏，让总线上其他人尽快发现“我回来了”，顺带完成节点检测和配置同步。</li>
+<li><strong>Normal Operation State</strong> 是自己确实还需要这条网络，周期发 NM 维持。</li>
+<li><strong>Ready Sleep State</strong> 是自己这边没事了，不再发 NM，但还在听别人的。这是一个“我不要求，但我配合”的状态。</li>
+<li><strong>Prepare Bus-Sleep</strong> 是最后一段缓冲。所有节点都停了请求、超时也到了，先等总线真正安静下来，再进 Bus-Sleep。</li>
+</ul>
+<p>关键在最后那条迁移条件：<strong>所有节点停止请求 + 超时</strong>。只要还有一个人在周期发 NM，其他节点就都保持清醒。这就是“统一休眠”的实现方式——不是靠某个人下令，而是靠“没人再要求”这个共识。反过来说，一个节点因为自己那点事不停地发 NM，整条网都睡不下去，这是台架上很常见的耗电原因。</p>
+<h2 id="PNC：48-位位图是怎么算的"><a href="#PNC：48-位位图是怎么算的" class="headerlink" title="PNC：48 位位图是怎么算的"></a>PNC：48 位位图是怎么算的</h2><p>PNC 是 Partial Network Cluster，部分网络簇。它把功能相关的 ECU 划成一个逻辑集合：门控簇、充电簇、座舱簇、智驾簇。同一条总线上，不需要所有节点同时醒着，只唤醒目标簇里的节点就够了。</p>
+<p>注意 PNC 不是自动驾驶里的 Planning and Control，两个缩写撞了车，第一次见很容易误会。</p>
+<p>PNC 位图就是 NM 报文里那 6 个字节、48 个 bit。每个 bit 对应一个 PNC，置 1 表示请求该簇通信。编号换算很直接：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">对 PNC 编号 n：</span><br><span class="line">    byte_index = (n - 1) // 8</span><br><span class="line">    bit_index  = (n - 1) % 8</span><br><span class="line">    data[byte_index] |= 1 &lt;&lt; bit_index</span><br><span class="line">最终按大端顺序放入 Byte2 ~ Byte7</span><br></pre></td></tr></table></figure>
+
+<p>手算几个，基本就不会忘了：</p>
+<table>
+<thead>
+<tr>
+<th>PNC</th>
+<th>计算过程</th>
+<th>6 字节位图</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>PNC1</td>
+<td>byte0, bit0</td>
+<td><code>01 00 00 00 00 00</code></td>
+</tr>
+<tr>
+<td>PNC4</td>
+<td>byte0, bit3</td>
+<td><code>08 00 00 00 00 00</code></td>
+</tr>
+<tr>
+<td>PNC8</td>
+<td>byte0, bit7</td>
+<td><code>80 00 00 00 00 00</code></td>
+</tr>
+<tr>
+<td>PNC9</td>
+<td>byte1, bit0</td>
+<td><code>00 01 00 00 00 00</code></td>
+</tr>
+<tr>
+<td>PNC48</td>
+<td>byte5, bit7</td>
+<td><code>00 00 00 00 00 80</code></td>
+</tr>
+<tr>
+<td>dft</td>
+<td>全 1</td>
+<td><code>FF FF FF FF FF FF</code></td>
+</tr>
+</tbody></table>
+<p>位图要和 PNI 位配合才有意义。PNI &#x3D; 1，接收方才会去解析这 48 位，看自己属不属于被点名的簇；PNI &#x3D; 0，位图直接忽略，一般按全网唤醒处理。</p>
+<p>这套机制能省电，还有个硬件上的原因：判断不一定发生在 MCU 软件里。支持部分网络的 CAN 收发器可以在 MCU 还没完全启动的时候，就根据 NM 报文里的 PNC 位图决定放不放行电源和唤醒信号。没被点名的节点连 MCU 都不用起来，继续深度休眠。量级上，全车唤醒和只叫醒一个簇，电流能差出一个数量级。</p>
+<h2 id="同一种机制，两种载体"><a href="#同一种机制，两种载体" class="headerlink" title="同一种机制，两种载体"></a>同一种机制，两种载体</h2><p>CAN 上的叫 CanNm，车载以太网上的叫 UdpNm。名字不同，思路一模一样：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>CanNm</th>
+<th>UdpNm</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>传输介质</td>
+<td>CAN &#x2F; CAN FD</td>
+<td>车载以太网</td>
+</tr>
+<tr>
+<td>寻址方式</td>
+<td>CAN ID &#x3D; 0x500 + NodeId</td>
+<td>UDP 多播地址 + 端口</td>
+</tr>
+<tr>
+<td>报文长度</td>
+<td>8 字节</td>
+<td>可更长，NM 头部结构一致</td>
+</tr>
+<tr>
+<td>典型优势</td>
+<td>实时、简单、成本低</td>
+<td>带宽大，适合域控 &#x2F; 中央计算架构</td>
+</tr>
+</tbody></table>
+<p>UdpNm 在这套配置里走多播 <code>239.192.255.255:60000</code>，周期同样是亚秒级，报文结构还是 <code>[源节点号][CBV][6 字节 PNC 位图]</code>。</p>
+<p>为什么要两种都有？因为现在的中央计算架构里，一颗 SoC 上跑着虚拟机和实时系统，CAN 侧管着安全 MCU，以太网侧管着应用 SoC。两边是不同的电源域，也要能分别被唤醒、分别睡下去。</p>
+<h2 id="拼起来：一条帧怎么决定谁醒"><a href="#拼起来：一条帧怎么决定谁醒" class="headerlink" title="拼起来：一条帧怎么决定谁醒"></a>拼起来：一条帧怎么决定谁醒</h2><p>拿一个具体场景走一遍。测试台想让应用 SoC 那一侧保持唤醒，用的是 PNC4：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">&quot;PNC4&quot;</span><br><span class="line">  └─ 提取数字 4</span><br><span class="line">       └─ (4-1)//8 = 0, (4-1)%8 = 3</span><br><span class="line">            └─ data[0] |= 1 &lt;&lt; 3  → 0x08</span><br><span class="line">                 └─ 最终报文：[0x03, 0x40, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00]</span><br><span class="line">                             节点号  PNI   └──────── PNC 位图 ────────┘</span><br></pre></td></tr></table></figure>
+
+<p>Byte0 是源节点号 3，Byte1 是 PNI 有效位，Byte2 起才是位图。这条帧以亚秒级的固定周期发上总线。应用 SoC 侧的节点收到后，先看 PNI，再查自己的簇是不是 4，是就保持唤醒；安全 MCU 侧不属这个簇，可以继续睡。</p>
+<p>反过来，如果发的是 PNC48，位图就是 <code>00 00 00 00 00 80</code>，点的是安全 MCU 那一侧。两条链路各管一边，就构造出了“一半醒、一半睡”的场景。这也是验证部分网络有没有真正生效的最直接办法。</p>
+<h2 id="机制清楚了，验证才开始难"><a href="#机制清楚了，验证才开始难" class="headerlink" title="机制清楚了，验证才开始难"></a>机制清楚了，验证才开始难</h2><p>写到这里，机制是清楚的，但一堆测试问题也跟着冒出来。</p>
+<p>状态机是时间驱动的。你稍微早一点停掉唤醒源，和晚一点再停，落点可能一个在 Ready Sleep，一个刚到 Prepare Bus-Sleep；再晚一点，可能已经睡死。ping 不通也不等于真睡了，可能只是 ICMP 被挡；CAN 上没报文也不等于睡了，可能只是没人发业务帧，而 NM 状态机还挂在 Ready Sleep 里。</p>
+<p>这些属于“怎么证明它真的睡了”的问题，是另一篇文章的主题。</p>
+<h2 id="可复用的要点"><a href="#可复用的要点" class="headerlink" title="可复用的要点"></a>可复用的要点</h2><ul>
+<li>NM 不传业务，只协商这条网该不该醒；8 字节 &#x3D; 源节点号 + CBV + 48 位 PNC 位图。</li>
+<li>CAN ID &#x3D; 0x500 + 源节点号，掩码 <code>0x500 / 0x580</code> 可一次抓全 NM 段。</li>
+<li>五态是 Bus-Sleep、Repeat Message、Normal Operation、Ready Sleep、Prepare Bus-Sleep；“全节点停止请求 + 超时”才睡。</li>
+<li>PNC 位图：<code>byte = (n-1)//8</code>，<code>bit = (n-1)%8</code>；PNC4 是 Byte2 的 <code>0x08</code>，PNC48 是 Byte7 的 <code>0x80</code>。</li>
+<li>PNI &#x3D; 1 位图才算数；具体位号以 DBC 和项目配置为准，别信注释。</li>
+<li>CanNm 与 UdpNm 结构相同、载体不同，正好对应 CAN 侧和以太网侧两个电源域。</li>
+</ul>
+
+        
+        <br />
+        
+    </div>
+</div>
+
+    </div>
+</div>
+
+<footer class="footer">
+    <ul class="list-inline text-center">
+        
+
+        
+
+        
+
+        
+
+        
+
+    </ul>
+
+    
+
+    <div class="footer-bottom">
+        <span class="footer-stats">
+            <span class="footer-stat" title="总访问量">
+                <span class="footer-stat-value" id="busuanzi_value_site_pv"></span>
+                <span class="footer-stat-label">次访问</span>
+            </span>
+            <span class="footer-stat-divider"></span>
+            <span class="footer-stat" title="访客数">
+                <span class="footer-stat-value" id="busuanzi_value_site_uv"></span>
+                <span class="footer-stat-label">位访客</span>
+            </span>
+        </span>
+        <span class="footer-copyright">
+            由 <a target="_blank" rel="noopener" href="https://hexo.io/">Hexo</a> 强力驱动 · 主题 <a target="_blank" rel="noopener" href="https://github.com/wu3227834/hexo-theme-aerlume">Aerlume</a>
+        </span>
+    </div>
+</footer>
+
+
+
+<script>
+    // We expose some of the variables needed by the front end
+    window.hexo_search_path = "search.json"
+    window.hexo_root = "/"
+    window.isPost = true
+</script>
+
+<script src="/js/index.js"></script>
+
+
+<!-- 不蒜子统计 - 异步加载 -->
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+
+<!-- 代码复制 / 查看源码 - 按需延迟加载（自包含，无外部依赖） -->
+<script>
+(function() {
+    function loadClipboard() {
+        if (document.querySelector('.highlight')) {
+            var s = document.createElement('script');
+            s.src = '/js/clipboard.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadClipboard);
+    } else {
+        loadClipboard();
+    }
+})();
+</script>
+
+<!-- 图片灯箱 - 按需加载 -->
+
+<script>
+(function() {
+    function loadLightbox() {
+        var container = document.querySelector('.post-content') || document.querySelector('.index-middle');
+        if (container && container.querySelector('img')) {
+            var s = document.createElement('script');
+            s.src = '/js/lightbox.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadLightbox);
+    } else {
+        loadLightbox();
+    }
+})();
+</script>
+
+
+<!-- 评论系统 - giscus -->
+
+
+</body>
+</html>

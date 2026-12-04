@@ -1,168 +1,267 @@
-<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>CAN 总线为什么不会&quot;打架&quot;：差分信号、非破坏性仲裁与 Bus-Off | Dax's Tech Blog</title><meta name="author" content="Dax"><meta name="copyright" content="Dax"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="从差分电平、帧结构讲到非破坏性仲裁、位填充、TEC&#x2F;REC 状态迁移与 120Ω 终端电阻，解释一条双绞线上几十个节点共享为什么不会碰撞，以及台架上最常见的 Bus-Off 该怎么查。">
-<meta property="og:type" content="article">
-<meta property="og:title" content="CAN 总线为什么不会&quot;打架&quot;：差分信号、非破坏性仲裁与 Bus-Off">
-<meta property="og:url" content="http://dax-7.github.io/2026/12/04/can-bus-arbitration-and-bus-off/index.html">
-<meta property="og:site_name" content="Dax&#39;s Tech Blog">
-<meta property="og:description" content="从差分电平、帧结构讲到非破坏性仲裁、位填充、TEC&#x2F;REC 状态迁移与 120Ω 终端电阻，解释一条双绞线上几十个节点共享为什么不会碰撞，以及台架上最常见的 Bus-Off 该怎么查。">
-<meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="http://dax-7.github.io/img/makima_head.png">
-<meta property="article:published_time" content="2026-12-04T12:00:00.000Z">
-<meta property="article:modified_time" content="2026-12-04T11:17:13.868Z">
-<meta property="article:author" content="Dax">
-<meta property="article:tag" content="CAN">
-<meta property="article:tag" content="CAN FD">
-<meta property="article:tag" content="总线协议">
-<meta property="article:tag" content="车载网络">
-<meta name="twitter:card" content="summary">
-<meta name="twitter:image" content="http://dax-7.github.io/img/makima_head.png"><script type="application/ld+json">{
-  "@context": "https://schema.org",
-  "@type": "BlogPosting",
-  "headline": "CAN 总线为什么不会\"打架\"：差分信号、非破坏性仲裁与 Bus-Off",
-  "url": "http://dax-7.github.io/2026/12/04/can-bus-arbitration-and-bus-off/",
-  "image": "http://dax-7.github.io/img/makima_head.png",
-  "datePublished": "2026-12-04T12:00:00.000Z",
-  "dateModified": "2026-12-04T11:17:13.868Z",
-  "author": [
+<!DOCTYPE html>
+<html lang=zh-CN>
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- SEO：canonical 防重复内容 -->
+    <link rel="canonical" href="http://dax-7.github.io/2026/12/04/can-bus-arbitration-and-bus-off/">
+
+    <!-- SEO：聚合页 noindex,follow 避免稀释主文章权重 -->
+    
+
+    <!-- SEO：description / keywords -->
+    <meta name="description" content="从差分电平、帧结构讲到非破坏性仲裁、位填充、TEC/REC 状态迁移与 120Ω 终端电阻，解释一条双绞线上几十个节点共享为什么不会碰撞，以及台架上最常见的 Bus-Off 该怎么查。">
+    <meta name="keywords" content="Embedded Linux, Edge AI, C++, Linux，Jetson, NXP">
+
+    <!-- SEO：Open Graph -->
+    <meta property="og:title" content="CAN 总线为什么不会&amp;quot;打架&amp;quot;：差分信号、非破坏性仲裁与 Bus-Off | Dax&amp;#39;s Tech Blog">
+    <meta property="og:description" content="从差分电平、帧结构讲到非破坏性仲裁、位填充、TEC/REC 状态迁移与 120Ω 终端电阻，解释一条双绞线上几十个节点共享为什么不会碰撞，以及台架上最常见的 Bus-Off 该怎么查。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="http://dax-7.github.io/2026/12/04/can-bus-arbitration-and-bus-off/">
+    <meta property="og:site_name" content="Dax&#39;s Tech Blog">
+    <meta property="og:locale" content="zh_CN">
+    
+    <meta property="article:author" content="Dax">
+    <meta property="article:published_time" content="2026-12-04T12:00:00.000Z">
+    
+    
+
+    <!-- SEO：Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="CAN 总线为什么不会&amp;quot;打架&amp;quot;：差分信号、非破坏性仲裁与 Bus-Off | Dax&amp;#39;s Tech Blog">
+    <meta name="twitter:description" content="从差分电平、帧结构讲到非破坏性仲裁、位填充、TEC/REC 状态迁移与 120Ω 终端电阻，解释一条双绞线上几十个节点共享为什么不会碰撞，以及台架上最常见的 Bus-Off 该怎么查。">
+
+    <!-- RSS 订阅 -->
+    <link rel="alternate" type="application/rss+xml" title="Dax&#39;s Tech Blog" href="/atom.xml">
+
+    <!-- 分页 prev/next 信号 -->
+    
+    <link rel="prev" href="http://dax-7.github.io/">
+    
+    
+    <link rel="next" href="http://dax-7.github.io/">
+    
+
+    <link rel="shortcut icon" href="/img/favicon.ico">
+
+    <title>CAN 总线为什么不会&#34;打架&#34;：差分信号、非破坏性仲裁与 Bus-Off | Dax&#39;s Tech Blog</title>
+
+    <!-- JSON-LD 结构化数据 -->
+    
+    <script type="application/ld+json">
     {
-      "@type": "Person",
-      "name": "Dax",
-      "url": "http://Dax-7.github.io"
-    }
-  ]
-}</script><link rel="shortcut icon" href="/img/favicon.png"><link rel="canonical" href="http://dax-7.github.io/2026/12/04/can-bus-arbitration-and-bus-off/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.5.4"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.1.0/css/all.min.css"><script>
-    (() => {
-      
-    const saveToLocal = {
-      set: (key, value, ttl) => {
-        if (!ttl) return
-        const expiry = Date.now() + ttl * 86400000
-        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "http://dax-7.github.io/2026/12/04/can-bus-arbitration-and-bus-off/"
       },
-      get: key => {
-        const itemStr = localStorage.getItem(key)
-        if (!itemStr) return undefined
-        const { value, expiry } = JSON.parse(itemStr)
-        if (Date.now() > expiry) {
-          localStorage.removeItem(key)
-          return undefined
-        }
-        return value
-      }
+      "headline": "CAN 总线为什么不会\"打架\"：差分信号、非破坏性仲裁与 Bus-Off",
+      "description": "从差分电平、帧结构讲到非破坏性仲裁、位填充、TEC/REC 状态迁移与 120Ω 终端电阻，解释一条双绞线上几十个节点共享为什么不会碰撞，以及台架上最常见的 Bus-Off 该怎么查。",
+      "author": {
+        "@type": "Person",
+        "name": "Dax"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Dax&#39;s Tech Blog"
+      },
+      "datePublished": "2026-12-04T12:00:00.000Z"
     }
-
-    window.btf = {
-      saveToLocal,
-      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
-        const script = document.createElement('script')
-        script.src = url
-        script.async = true
-        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
-        script.onload = script.onreadystatechange = () => {
-          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
-        }
-        script.onerror = reject
-        document.head.appendChild(script)
-      }),
-      getCSS: (url, id) => new Promise((resolve, reject) => {
-        const link = document.createElement('link')
-        link.rel = 'stylesheet'
-        link.href = url
-        if (id) link.id = id
-        link.onload = link.onreadystatechange = () => {
-          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
-        }
-        link.onerror = reject
-        document.head.appendChild(link)
-      }),
-      addGlobalFn: (key, fn, name = false, parent = window) => {
-        if (!false && key.startsWith('pjax')) return
-        const globalFn = parent.globalFn || {}
-        globalFn[key] = globalFn[key] || {}
-        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
-        parent.globalFn = globalFn
-      }
-    }
-  
-      
-      const activateDarkMode = () => {
-        document.documentElement.setAttribute('data-theme', 'dark')
-        if (document.querySelector('meta[name="theme-color"]') !== null) {
-          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d0d0d')
-        }
-      }
-      const activateLightMode = () => {
-        document.documentElement.setAttribute('data-theme', 'light')
-        if (document.querySelector('meta[name="theme-color"]') !== null) {
-          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
-        }
-      }
-
-      btf.activateDarkMode = activateDarkMode
-      btf.activateLightMode = activateLightMode
-
-      const theme = saveToLocal.get('theme')
+    </script>
     
-          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+
+    <!-- 资源提示：提前建立连接 -->
+    <link rel="preconnect" href="https://at.alicdn.com" crossorigin>
+    <link rel="dns-prefetch" href="//busuanzi.ibruce.info">
+
+    <!-- 关键 CSS：主样式同步加载 -->
+    
+<link rel="stylesheet" href="/css/aerlume.css">
+
+
+    <style>@font-face{font-family:'Aerlume Local';src:url('/fonts/TsangerYuYangT_W03_W03.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}:root{--aerlume-local-font:'Aerlume Local'}</style>
+
+    <!-- iconfont 异步加载 -->
+    <link rel="preload" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css"></noscript>
+
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+<body>
+
+<div class="site-nav-toggle" id="site-nav-toggle">
+    <button type="button" aria-controls="nav-content" aria-expanded="false" aria-label="打开站点导航">
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+    </button>
+</div>
+
+<div class="index-about">
+    <i> 随便记记 </i>
+</div>
+
+<div class="index-about-mobile">
+    <i>随便记记</i>
+</div>
+
+<div class="index-container">
+    
+    <div class="index-left is-collapsed">
+        <div class="nav is-collapsed" id="nav">
+    <button class="nav-toggle-btn" id="nav-toggle-btn" title="展开导航">
+        <svg class="nav-toggle-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+        <svg class="nav-toggle-icon-collapse" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <line x1="8" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="18" x2="20" y2="18"></line>
+        </svg>
+    </button>
+    <div class="avatar-name">
         
-      
-      const asideStatus = saveToLocal.get('aside-status')
-      if (asideStatus !== undefined) {
-        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
-      }
+        <div class="avatar radius">
+            <img src="/img/makima_head.png" />
+        </div>
+        
+        <div class="name">
+            <i>Dax</i>
+        </div>
+    </div>
+    <div class="contents" id="nav-content" aria-label="站点导航">
+        <ul>
+            <li >
+                <a href="/">
+                    <i class="iconfont icon-shouye1"></i>
+                    <span>主页</span>
+                </a>
+            </li>
+            <li >
+                <a href="/tags">
+                    <i class="iconfont icon-biaoqian1"></i>
+                    <span>标签</span>
+                </a>
+            </li>
+            <li >
+                <a href="/archives">
+                    <i class="iconfont icon-guidang2"></i>
+                    <span>存档</span>
+                </a>
+            </li>
+            <li >
+                <a href="/about/">
+                    <i class="iconfont icon-guanyu2"></i>
+                    <span>关于</span>
+                </a>
+            </li>
+            
+            <li>
+                <button id="search" type="button" aria-label="搜索文章" aria-haspopup="dialog">
+                    <i class="iconfont icon-sousuo1"></i>
+                    <span>搜索</span>
+                </button>
+            </li>
+            
+        </ul>
+    </div>
     
-      
-    const detectApple = () => {
-      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
-        document.documentElement.classList.add('apple')
-      }
-    }
-    detectApple()
-  
-    })()
-  </script><script>const GLOBAL_CONFIG = {
-  root: '/',
-  algolia: undefined,
-  localSearch: undefined,
-  translate: undefined,
-  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
-  copy: {
-    success: '复制成功',
-    error: '复制失败',
-    noSupport: '浏览器不支持'
-  },
-  relativeDate: {
-    homepage: false,
-    post: false
-  },
-  runtime: '',
-  dateSuffix: {
-    just: '刚刚',
-    min: '分钟前',
-    hour: '小时前',
-    day: '天前',
-    month: '个月前'
-  },
-  copyright: undefined,
-  lightbox: 'null',
-  Snackbar: undefined,
-  infinitegrid: {
-    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.0/dist/infinitegrid.min.js',
-    buttonText: '加载更多'
-  },
-  isPhotoFigcaption: false,
-  islazyloadPlugin: false,
-  isAnchor: false,
-  percent: {
-    toc: true,
-    rightside: false,
-  },
-  autoDarkmode: false
-}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
-  title: 'CAN 总线为什么不会"打架"：差分信号、非破坏性仲裁与 Bus-Off',
-  isHighlightShrink: false,
-  isToc: true,
-  pageType: 'post'
-}</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="post" id="body-wrap"><header class="post-bg" id="page-header"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">Dax's Tech Blog</span></a><a class="nav-page-title" href="/"><span class="site-name">CAN 总线为什么不会&quot;打架&quot;：差分信号、非破坏性仲裁与 Bus-Off</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"></div></nav><div id="post-info"><h1 class="post-title">CAN 总线为什么不会&quot;打架&quot;：差分信号、非破坏性仲裁与 Bus-Off</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-12-04T12:00:00.000Z" title="发表于 2026-12-04 20:00:00">2026-12-04</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-12-04T11:17:13.868Z" title="更新于 2026-12-04 19:17:13">2026-12-04</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/%E8%BD%A6%E8%BD%BD%E8%BD%AF%E4%BB%B6/">车载软件</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><p>一条双绞线上挂着几十个节点，谁想发就发，居然不会互相踩踏，也不用像以太网那样先退避再重试。这是 CAN 最反直觉的一点。台架上看到一个节点”一发包就掉线”，第一反应往往是翻代码，但真正的答案常在两根线的电压和总线两端的电阻上。</p>
+        <div id="toc" class="toc-article">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+    </div>
+    <div id="" class="">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%A4%E6%A0%B9%E7%BA%BF%E4%BC%A0%E9%80%92%E7%9A%84%E4%B8%8D%E6%98%AF%E7%94%B5%E5%B9%B3%EF%BC%8C%E8%80%8C%E6%98%AF%E7%94%B5%E5%8E%8B%E5%B7%AE"><span class="toc-text">两根线传递的不是电平，而是电压差</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E5%B8%A7%E9%95%BF%E4%BB%80%E4%B9%88%E6%A0%B7%EF%BC%8C%E4%BB%A5%E5%8F%8A-ID-%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%8D%E6%98%AF%E5%9C%B0%E5%9D%80"><span class="toc-text">一帧长什么样，以及 ID 为什么不是地址</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%9D%9E%E7%A0%B4%E5%9D%8F%E6%80%A7%E4%BB%B2%E8%A3%81%EF%BC%9A%E8%BE%B9%E5%8F%91%E8%BE%B9%E5%90%AC%EF%BC%8C%E8%BE%93%E7%9A%84%E4%BA%BA%E8%87%AA%E5%8A%A8%E9%80%80%E5%9C%BA"><span class="toc-text">非破坏性仲裁：边发边听，输的人自动退场</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BD%8D%E5%A1%AB%E5%85%85%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E6%8A%93%E5%8C%85%E9%87%8C%E7%9A%84%E4%BD%8D%E5%92%8C%E4%BD%A0%E7%AE%97%E7%9A%84%E5%AF%B9%E4%B8%8D%E4%B8%8A"><span class="toc-text">位填充：为什么抓包里的位和你算的对不上</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%94%99%E8%AF%AF%E5%A4%84%E7%90%86%EF%BC%9ATEC%E3%80%81REC-%E4%B8%8E-Bus-Off"><span class="toc-text">错误处理：TEC、REC 与 Bus-Off</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%88%E7%AB%AF%E7%94%B5%E9%98%BB%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E9%87%8F%E5%87%BA%E6%9D%A5%E5%BA%94%E8%AF%A5%E6%98%AF-60%CE%A9"><span class="toc-text">终端电阻：为什么量出来应该是 60Ω</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%8F%E5%85%B8-CAN-%E4%B8%8E-CAN-FD%EF%BC%9A%E4%B8%8D%E6%98%AF%E7%AE%80%E5%8D%95%E7%9A%84%E2%80%9D%E6%9B%B4%E9%95%BF%E6%9B%B4%E5%BF%AB%E2%80%9D"><span class="toc-text">经典 CAN 与 CAN FD：不是简单的”更长更快”</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%B0%E6%9E%B6%E4%B8%8A%E6%80%8E%E4%B9%88%E7%94%A8%E8%BF%99%E5%A5%97%E7%9F%A5%E8%AF%86"><span class="toc-text">台架上怎么用这套知识</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E7%94%A8%E7%9A%84%E8%A6%81%E7%82%B9"><span class="toc-text">可复用的要点</span></a></li></ol>
+    </div>
+</div>
+
+    
+</div>
+
+
+<div class="search-field" id="search-field" role="dialog" aria-modal="true" aria-label="搜索文章">
+    <div class="search-bg" id="search-bg"></div>
+    <div class="search-container">
+        <div class="search-input">
+            <button id="esc-search" type="button" aria-label="关闭搜索"><i class="icon-fanhui iconfont"></i></button>
+            <input id="search-input" type="search" placeholder="输入关键词，按 Enter 搜索" autocomplete="off"/>
+            <button id="begin-search" type="button">搜索</button>
+        </div>
+        <div class="search-result-container" id="search-result-container">
+
+        </div>
+    </div>
+</div>
+
+    </div>
+    
+    <div class="index-middle">
+        <!-- Main Content -->
+        <div class="post-container">
+    <div class="post-title">
+        CAN 总线为什么不会&quot;打架&quot;：差分信号、非破坏性仲裁与 Bus-Off
+    </div>
+
+<div class="post-meta">
+        <!-- <span class="attr">发布于：<span>2026-12-04 20:00:00</span></span> -->
+        <span class="attr">发布于：<span>2026-12-04</span></span>
+        
+        <span class="attr">标签：/
+        
+        <a class="tag" href="/tags/#CAN" title="CAN">CAN</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#CAN FD" title="CAN FD">CAN FD</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#车载网络" title="车载网络">车载网络</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#总线协议" title="总线协议">总线协议</a>
+        <span>/</span>
+        
+        
+        </span>
+        <span class="attr">访问：<span id="busuanzi_value_page_pv"></span>
+</span>
+</span>
+    </div>
+    <div id="toc-mobile" class="toc-article toc-mobile">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+        <button type="button" class="toc-mobile-toggle" aria-expanded="false" aria-controls="toc-mobile-list">展开</button>
+        
+    </div>
+    <div id="toc-mobile-list" class="toc-mobile-list">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%A4%E6%A0%B9%E7%BA%BF%E4%BC%A0%E9%80%92%E7%9A%84%E4%B8%8D%E6%98%AF%E7%94%B5%E5%B9%B3%EF%BC%8C%E8%80%8C%E6%98%AF%E7%94%B5%E5%8E%8B%E5%B7%AE"><span class="toc-text">两根线传递的不是电平，而是电压差</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E5%B8%A7%E9%95%BF%E4%BB%80%E4%B9%88%E6%A0%B7%EF%BC%8C%E4%BB%A5%E5%8F%8A-ID-%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%8D%E6%98%AF%E5%9C%B0%E5%9D%80"><span class="toc-text">一帧长什么样，以及 ID 为什么不是地址</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%9D%9E%E7%A0%B4%E5%9D%8F%E6%80%A7%E4%BB%B2%E8%A3%81%EF%BC%9A%E8%BE%B9%E5%8F%91%E8%BE%B9%E5%90%AC%EF%BC%8C%E8%BE%93%E7%9A%84%E4%BA%BA%E8%87%AA%E5%8A%A8%E9%80%80%E5%9C%BA"><span class="toc-text">非破坏性仲裁：边发边听，输的人自动退场</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BD%8D%E5%A1%AB%E5%85%85%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E6%8A%93%E5%8C%85%E9%87%8C%E7%9A%84%E4%BD%8D%E5%92%8C%E4%BD%A0%E7%AE%97%E7%9A%84%E5%AF%B9%E4%B8%8D%E4%B8%8A"><span class="toc-text">位填充：为什么抓包里的位和你算的对不上</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%94%99%E8%AF%AF%E5%A4%84%E7%90%86%EF%BC%9ATEC%E3%80%81REC-%E4%B8%8E-Bus-Off"><span class="toc-text">错误处理：TEC、REC 与 Bus-Off</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%88%E7%AB%AF%E7%94%B5%E9%98%BB%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E9%87%8F%E5%87%BA%E6%9D%A5%E5%BA%94%E8%AF%A5%E6%98%AF-60%CE%A9"><span class="toc-text">终端电阻：为什么量出来应该是 60Ω</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%8F%E5%85%B8-CAN-%E4%B8%8E-CAN-FD%EF%BC%9A%E4%B8%8D%E6%98%AF%E7%AE%80%E5%8D%95%E7%9A%84%E2%80%9D%E6%9B%B4%E9%95%BF%E6%9B%B4%E5%BF%AB%E2%80%9D"><span class="toc-text">经典 CAN 与 CAN FD：不是简单的”更长更快”</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%B0%E6%9E%B6%E4%B8%8A%E6%80%8E%E4%B9%88%E7%94%A8%E8%BF%99%E5%A5%97%E7%9F%A5%E8%AF%86"><span class="toc-text">台架上怎么用这套知识</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E7%94%A8%E7%9A%84%E8%A6%81%E7%82%B9"><span class="toc-text">可复用的要点</span></a></li></ol>
+    </div>
+</div>
+
+    <div class="post-content ">
+        <p>一条双绞线上挂着几十个节点，谁想发就发，居然不会互相踩踏，也不用像以太网那样先退避再重试。这是 CAN 最反直觉的一点。台架上看到一个节点”一发包就掉线”，第一反应往往是翻代码，但真正的答案常在两根线的电压和总线两端的电阻上。</p>
 <p>这篇文章从物理层一路讲到错误处理：先把差分信号和一帧的结构拆开，再解释 CAN 的”非破坏性仲裁”为什么能让优先级高的消息自动胜出，最后落在台架最常见的 Bus-Off、终端电阻与波特率配置上。</p>
 <span id="more"></span>
 
@@ -320,4 +419,106 @@
 <li>总线两端各 120Ω，断电量 CAN_H&#x2F;CAN_L 应约 60Ω。</li>
 <li>经典 CAN 与 FD 的差别在速率结构和 DLC 编码，不只是数据长度。</li>
 </ul>
-</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="http://Dax-7.github.io">Dax</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="http://dax-7.github.io/2026/12/04/can-bus-arbitration-and-bus-off/">http://dax-7.github.io/2026/12/04/can-bus-arbitration-and-bus-off/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="http://Dax-7.github.io" target="_blank">Dax's Tech Blog</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/CAN/">CAN</a><a class="post-meta__tags" href="/tags/%E8%BD%A6%E8%BD%BD%E7%BD%91%E7%BB%9C/">车载网络</a><a class="post-meta__tags" href="/tags/CAN-FD/">CAN FD</a><a class="post-meta__tags" href="/tags/%E6%80%BB%E7%BA%BF%E5%8D%8F%E8%AE%AE/">总线协议</a></div><div class="post-share"><div class="social-share" data-image="/img/makima_head.png" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related" href="/2026/12/04/can-dev-stack-from-candump-to-python-can/" title="从 candump 到 python-can：CAN 开发栈的四层地图"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info"><div class="info-1"><div class="info-item-1">上一篇</div><div class="info-item-2">从 candump 到 python-can：CAN 开发栈的四层地图</div></div><div class="info-2"><div class="info-item-1">刚接触车载网络时，最容易混淆的不是协议，而是名词。CAN bus、CAN 卡、CAN 板、can0、SocketCAN、candump、python-can、DBC——这些词经常出现在同一段对话里，但它们根本不在同一层。不先把层次摆清楚，排查问题时就会来回打转：明明接口起来了，却以为是总线坏了；明明换了一张卡，却以为代码要重写。 这篇文章给出一张四层地图，然后把每一层拆开讲：类 Unix 系统里的 CAN 子系统怎么把硬件变成 can0，can-utils 和 python-can 各自站在哪，以及为什么抓到了字节却依然读不懂。   先立一张图从上层到底层，CAN 开发栈可以分成四层： 12345678应用层    python-can / candump / cansend / CANoe / 厂商上位机──────────────────────────────────────────────────系统层    SocketCAN（类 Unix 内核的 CAN 子系统）──────────────────────────────────────────────────硬件层...</div></div></div></a><a class="pagination-related" href="/2026/05/27/hello-world/" title="Hello World"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-right"><div class="info-1"><div class="info-item-1">下一篇</div><div class="info-item-2">Hello World</div></div><div class="info-2"><div class="info-item-1">Welcome to Hexo! This is your very first post. Check documentation for more info. If you get any problems when using Hexo, you can find the answer in troubleshooting or you can ask me on GitHub. Quick StartCreate a new post1$ hexo new &quot;My New Post&quot;  More info: Writing Run server1$ hexo server  More info: Server Generate static files1$ hexo generate  More info: Generating Deploy to remote sites1$ hexo deploy  More info: Deployment </div></div></div></a></nav><div class="relatedPosts"><div class="headline"><i class="fas fa-thumbs-up fa-fw"></i><span>相关推荐</span></div><div class="relatedPosts-list"><a class="pagination-related" href="/2026/12/04/can-dev-stack-from-candump-to-python-can/" title="从 candump 到 python-can：CAN 开发栈的四层地图"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-04</div><div class="info-item-2">从 candump 到 python-can：CAN 开发栈的四层地图</div></div><div class="info-2"><div class="info-item-1">刚接触车载网络时，最容易混淆的不是协议，而是名词。CAN bus、CAN 卡、CAN 板、can0、SocketCAN、candump、python-can、DBC——这些词经常出现在同一段对话里，但它们根本不在同一层。不先把层次摆清楚，排查问题时就会来回打转：明明接口起来了，却以为是总线坏了；明明换了一张卡，却以为代码要重写。 这篇文章给出一张四层地图，然后把每一层拆开讲：类 Unix 系统里的 CAN 子系统怎么把硬件变成 can0，can-utils 和 python-can 各自站在哪，以及为什么抓到了字节却依然读不懂。   先立一张图从上层到底层，CAN 开发栈可以分成四层： 12345678应用层    python-can / candump / cansend / CANoe / 厂商上位机──────────────────────────────────────────────────系统层    SocketCAN（类 Unix 内核的 CAN 子系统）──────────────────────────────────────────────────硬件层...</div></div></div></a></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/makima_head.png" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">Dax</div><div class="author-info-description">Notes on embedded Linux, edge AI deployment, and local inference systems.</div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">4</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">12</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">2</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/xxxxxx"><i class="fab fa-github"></i><span>Follow Me</span></a></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">This is my Blog</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%A4%E6%A0%B9%E7%BA%BF%E4%BC%A0%E9%80%92%E7%9A%84%E4%B8%8D%E6%98%AF%E7%94%B5%E5%B9%B3%EF%BC%8C%E8%80%8C%E6%98%AF%E7%94%B5%E5%8E%8B%E5%B7%AE"><span class="toc-number">1.</span> <span class="toc-text">两根线传递的不是电平，而是电压差</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E5%B8%A7%E9%95%BF%E4%BB%80%E4%B9%88%E6%A0%B7%EF%BC%8C%E4%BB%A5%E5%8F%8A-ID-%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%8D%E6%98%AF%E5%9C%B0%E5%9D%80"><span class="toc-number">2.</span> <span class="toc-text">一帧长什么样，以及 ID 为什么不是地址</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%9D%9E%E7%A0%B4%E5%9D%8F%E6%80%A7%E4%BB%B2%E8%A3%81%EF%BC%9A%E8%BE%B9%E5%8F%91%E8%BE%B9%E5%90%AC%EF%BC%8C%E8%BE%93%E7%9A%84%E4%BA%BA%E8%87%AA%E5%8A%A8%E9%80%80%E5%9C%BA"><span class="toc-number">3.</span> <span class="toc-text">非破坏性仲裁：边发边听，输的人自动退场</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BD%8D%E5%A1%AB%E5%85%85%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E6%8A%93%E5%8C%85%E9%87%8C%E7%9A%84%E4%BD%8D%E5%92%8C%E4%BD%A0%E7%AE%97%E7%9A%84%E5%AF%B9%E4%B8%8D%E4%B8%8A"><span class="toc-number">4.</span> <span class="toc-text">位填充：为什么抓包里的位和你算的对不上</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%94%99%E8%AF%AF%E5%A4%84%E7%90%86%EF%BC%9ATEC%E3%80%81REC-%E4%B8%8E-Bus-Off"><span class="toc-number">5.</span> <span class="toc-text">错误处理：TEC、REC 与 Bus-Off</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%88%E7%AB%AF%E7%94%B5%E9%98%BB%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E9%87%8F%E5%87%BA%E6%9D%A5%E5%BA%94%E8%AF%A5%E6%98%AF-60%CE%A9"><span class="toc-number">6.</span> <span class="toc-text">终端电阻：为什么量出来应该是 60Ω</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%8F%E5%85%B8-CAN-%E4%B8%8E-CAN-FD%EF%BC%9A%E4%B8%8D%E6%98%AF%E7%AE%80%E5%8D%95%E7%9A%84%E2%80%9D%E6%9B%B4%E9%95%BF%E6%9B%B4%E5%BF%AB%E2%80%9D"><span class="toc-number">7.</span> <span class="toc-text">经典 CAN 与 CAN FD：不是简单的”更长更快”</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%B0%E6%9E%B6%E4%B8%8A%E6%80%8E%E4%B9%88%E7%94%A8%E8%BF%99%E5%A5%97%E7%9F%A5%E8%AF%86"><span class="toc-number">8.</span> <span class="toc-text">台架上怎么用这套知识</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E7%94%A8%E7%9A%84%E8%A6%81%E7%82%B9"><span class="toc-number">9.</span> <span class="toc-text">可复用的要点</span></a></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/04/can-dev-stack-from-candump-to-python-can/" title="从 candump 到 python-can：CAN 开发栈的四层地图">从 candump 到 python-can：CAN 开发栈的四层地图</a><time datetime="2026-12-04T12:30:00.000Z" title="发表于 2026-12-04 20:30:00">2026-12-04</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/04/can-bus-arbitration-and-bus-off/" title="CAN 总线为什么不会&quot;打架&quot;：差分信号、非破坏性仲裁与 Bus-Off">CAN 总线为什么不会&quot;打架&quot;：差分信号、非破坏性仲裁与 Bus-Off</a><time datetime="2026-12-04T12:00:00.000Z" title="发表于 2026-12-04 20:00:00">2026-12-04</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/05/27/hello-world/" title="Hello World">Hello World</a><time datetime="2026-05-27T14:26:48.769Z" title="发表于 2026-05-27 22:26:48">2026-05-27</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/05/27/adaroute-mm-system-design/" title="AdaRoute-MM 系统设计：面向边缘设备的本地多模型路由推理">AdaRoute-MM 系统设计：面向边缘设备的本地多模型路由推理</a><time datetime="2026-05-27T12:00:00.000Z" title="发表于 2026-05-27 20:00:00">2026-05-27</time></div></div></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2025 - 2026 By Dax</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 8.1.2</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.5.4</a></span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.5.4"></script><script src="/js/main.js?v=5.5.4"></script><div class="js-pjax"></div><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script></div></body></html>
+
+        
+        <br />
+        
+    </div>
+</div>
+
+    </div>
+</div>
+
+<footer class="footer">
+    <ul class="list-inline text-center">
+        
+
+        
+
+        
+
+        
+
+        
+
+    </ul>
+
+    
+
+    <div class="footer-bottom">
+        <span class="footer-stats">
+            <span class="footer-stat" title="总访问量">
+                <span class="footer-stat-value" id="busuanzi_value_site_pv"></span>
+                <span class="footer-stat-label">次访问</span>
+            </span>
+            <span class="footer-stat-divider"></span>
+            <span class="footer-stat" title="访客数">
+                <span class="footer-stat-value" id="busuanzi_value_site_uv"></span>
+                <span class="footer-stat-label">位访客</span>
+            </span>
+        </span>
+        <span class="footer-copyright">
+            由 <a target="_blank" rel="noopener" href="https://hexo.io/">Hexo</a> 强力驱动 · 主题 <a target="_blank" rel="noopener" href="https://github.com/wu3227834/hexo-theme-aerlume">Aerlume</a>
+        </span>
+    </div>
+</footer>
+
+
+
+<script>
+    // We expose some of the variables needed by the front end
+    window.hexo_search_path = "search.json"
+    window.hexo_root = "/"
+    window.isPost = true
+</script>
+
+<script src="/js/index.js"></script>
+
+
+<!-- 不蒜子统计 - 异步加载 -->
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+
+<!-- 代码复制 / 查看源码 - 按需延迟加载（自包含，无外部依赖） -->
+<script>
+(function() {
+    function loadClipboard() {
+        if (document.querySelector('.highlight')) {
+            var s = document.createElement('script');
+            s.src = '/js/clipboard.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadClipboard);
+    } else {
+        loadClipboard();
+    }
+})();
+</script>
+
+<!-- 图片灯箱 - 按需加载 -->
+
+<script>
+(function() {
+    function loadLightbox() {
+        var container = document.querySelector('.post-content') || document.querySelector('.index-middle');
+        if (container && container.querySelector('img')) {
+            var s = document.createElement('script');
+            s.src = '/js/lightbox.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadLightbox);
+    } else {
+        loadLightbox();
+    }
+})();
+</script>
+
+
+<!-- 评论系统 - giscus -->
+
+
+</body>
+</html>

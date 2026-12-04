@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang=zh-CN>
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- SEO：canonical 防重复内容 -->
+    <link rel="canonical" href="http://dax-7.github.io/2026/12/04/sleep-wakeup-test-design/">
+
+    <!-- SEO：聚合页 noindex,follow 避免稀释主文章权重 -->
+    
+
+    <!-- SEO：description / keywords -->
+    <meta name="description" content="休眠唤醒测试没有返回值可看，只能靠 ping 和总线监听从外面判断。这篇讲清两个探针的边界、为什么等待时间是核心变量，以及压力用例其实是在时间轴上做参数扫描。">
+    <meta name="keywords" content="Embedded Linux, Edge AI, C++, Linux，Jetson, NXP">
+
+    <!-- SEO：Open Graph -->
+    <meta property="og:title" content="怎么证明它真的睡了：休眠唤醒测试的黑盒判定与压力设计 | Dax&amp;#39;s Tech Blog">
+    <meta property="og:description" content="休眠唤醒测试没有返回值可看，只能靠 ping 和总线监听从外面判断。这篇讲清两个探针的边界、为什么等待时间是核心变量，以及压力用例其实是在时间轴上做参数扫描。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="http://dax-7.github.io/2026/12/04/sleep-wakeup-test-design/">
+    <meta property="og:site_name" content="Dax&#39;s Tech Blog">
+    <meta property="og:locale" content="zh_CN">
+    
+    <meta property="article:author" content="Dax">
+    <meta property="article:published_time" content="2026-12-04T13:30:00.000Z">
+    
+    
+
+    <!-- SEO：Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="怎么证明它真的睡了：休眠唤醒测试的黑盒判定与压力设计 | Dax&amp;#39;s Tech Blog">
+    <meta name="twitter:description" content="休眠唤醒测试没有返回值可看，只能靠 ping 和总线监听从外面判断。这篇讲清两个探针的边界、为什么等待时间是核心变量，以及压力用例其实是在时间轴上做参数扫描。">
+
+    <!-- RSS 订阅 -->
+    <link rel="alternate" type="application/rss+xml" title="Dax&#39;s Tech Blog" href="/atom.xml">
+
+    <!-- 分页 prev/next 信号 -->
+    
+    
+    <link rel="next" href="http://dax-7.github.io/">
+    
+
+    <link rel="shortcut icon" href="/img/favicon.ico">
+
+    <title>怎么证明它真的睡了：休眠唤醒测试的黑盒判定与压力设计 | Dax&#39;s Tech Blog</title>
+
+    <!-- JSON-LD 结构化数据 -->
+    
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "http://dax-7.github.io/2026/12/04/sleep-wakeup-test-design/"
+      },
+      "headline": "怎么证明它真的睡了：休眠唤醒测试的黑盒判定与压力设计",
+      "description": "休眠唤醒测试没有返回值可看，只能靠 ping 和总线监听从外面判断。这篇讲清两个探针的边界、为什么等待时间是核心变量，以及压力用例其实是在时间轴上做参数扫描。",
+      "author": {
+        "@type": "Person",
+        "name": "Dax"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Dax&#39;s Tech Blog"
+      },
+      "datePublished": "2026-12-04T13:30:00.000Z"
+    }
+    </script>
+    
+
+    <!-- 资源提示：提前建立连接 -->
+    <link rel="preconnect" href="https://at.alicdn.com" crossorigin>
+    <link rel="dns-prefetch" href="//busuanzi.ibruce.info">
+
+    <!-- 关键 CSS：主样式同步加载 -->
+    
+<link rel="stylesheet" href="/css/aerlume.css">
+
+
+    <style>@font-face{font-family:'Aerlume Local';src:url('/fonts/TsangerYuYangT_W03_W03.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}:root{--aerlume-local-font:'Aerlume Local'}</style>
+
+    <!-- iconfont 异步加载 -->
+    <link rel="preload" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css"></noscript>
+
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+<body>
+
+<div class="site-nav-toggle" id="site-nav-toggle">
+    <button type="button" aria-controls="nav-content" aria-expanded="false" aria-label="打开站点导航">
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+    </button>
+</div>
+
+<div class="index-about">
+    <i> 随便记记 </i>
+</div>
+
+<div class="index-about-mobile">
+    <i>随便记记</i>
+</div>
+
+<div class="index-container">
+    
+    <div class="index-left is-collapsed">
+        <div class="nav is-collapsed" id="nav">
+    <button class="nav-toggle-btn" id="nav-toggle-btn" title="展开导航">
+        <svg class="nav-toggle-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+        <svg class="nav-toggle-icon-collapse" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <line x1="8" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="18" x2="20" y2="18"></line>
+        </svg>
+    </button>
+    <div class="avatar-name">
+        
+        <div class="avatar radius">
+            <img src="/img/makima_head.png" />
+        </div>
+        
+        <div class="name">
+            <i>Dax</i>
+        </div>
+    </div>
+    <div class="contents" id="nav-content" aria-label="站点导航">
+        <ul>
+            <li >
+                <a href="/">
+                    <i class="iconfont icon-shouye1"></i>
+                    <span>主页</span>
+                </a>
+            </li>
+            <li >
+                <a href="/tags">
+                    <i class="iconfont icon-biaoqian1"></i>
+                    <span>标签</span>
+                </a>
+            </li>
+            <li >
+                <a href="/archives">
+                    <i class="iconfont icon-guidang2"></i>
+                    <span>存档</span>
+                </a>
+            </li>
+            <li >
+                <a href="/about/">
+                    <i class="iconfont icon-guanyu2"></i>
+                    <span>关于</span>
+                </a>
+            </li>
+            
+            <li>
+                <button id="search" type="button" aria-label="搜索文章" aria-haspopup="dialog">
+                    <i class="iconfont icon-sousuo1"></i>
+                    <span>搜索</span>
+                </button>
+            </li>
+            
+        </ul>
+    </div>
+    
+        <div id="toc" class="toc-article">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+    </div>
+    <div id="" class="">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A2%AB%E6%B5%8B%E7%B3%BB%E7%BB%9F%EF%BC%9A%E4%B8%A4%E4%B8%AA%E5%8F%AF%E4%BB%A5%E5%88%86%E5%88%AB%E6%8E%A7%E5%88%B6%E7%9A%84%E5%8D%8A%E8%BE%B9"><span class="toc-text">被测系统：两个可以分别控制的半边</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8E%A2%E9%92%88%E4%B8%80%EF%BC%9Aping%EF%BC%8C%E4%BB%A5%E5%8F%8A%E5%AE%83%E7%9A%84%E5%9B%9B%E4%B8%AA%E5%9D%91"><span class="toc-text">探针一：ping，以及它的四个坑</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8E%A2%E9%92%88%E4%BA%8C%EF%BC%9A%E6%80%BB%E7%BA%BF%E7%9B%91%E5%90%AC%EF%BC%8C%E5%85%88%E6%B8%85%E7%BC%93%E5%86%B2%E5%86%8D%E9%87%87%E6%A0%B7"><span class="toc-text">探针二：总线监听，先清缓冲再采样</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AD%89%E5%BE%85%E6%97%B6%E9%97%B4%E4%B8%8D%E6%98%AF%E9%AD%94%E6%B3%95%E6%95%B0"><span class="toc-text">等待时间不是魔法数</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%AD%E9%97%B4%E6%80%81%E6%89%8D%E6%98%AF%E9%87%8D%E7%82%B9%EF%BC%9Apostrun-%E5%8F%AF%E9%80%86%E6%80%A7"><span class="toc-text">中间态才是重点：postrun 可逆性</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8E%8B%E5%8A%9B%E7%94%A8%E4%BE%8B%EF%BC%9A%E5%9C%A8%E6%97%B6%E9%97%B4%E8%BD%B4%E4%B8%8A%E5%81%9A%E5%8F%82%E6%95%B0%E6%89%AB%E6%8F%8F"><span class="toc-text">压力用例：在时间轴上做参数扫描</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%89%80%E6%9C%89%E7%94%A8%E4%BE%8B%E7%9A%84%E5%85%B1%E5%90%8C%E9%AA%A8%E6%9E%B6"><span class="toc-text">所有用例的共同骨架</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BB%A3%E7%A0%81%E5%B1%82%E9%9D%A2%E5%87%A0%E4%B8%AA%E5%80%BC%E5%BE%97%E6%94%B9%E7%9A%84%E5%9C%B0%E6%96%B9"><span class="toc-text">代码层面几个值得改的地方</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E7%94%A8%E7%9A%84%E8%A6%81%E7%82%B9"><span class="toc-text">可复用的要点</span></a></li></ol>
+    </div>
+</div>
+
+    
+</div>
+
+
+<div class="search-field" id="search-field" role="dialog" aria-modal="true" aria-label="搜索文章">
+    <div class="search-bg" id="search-bg"></div>
+    <div class="search-container">
+        <div class="search-input">
+            <button id="esc-search" type="button" aria-label="关闭搜索"><i class="icon-fanhui iconfont"></i></button>
+            <input id="search-input" type="search" placeholder="输入关键词，按 Enter 搜索" autocomplete="off"/>
+            <button id="begin-search" type="button">搜索</button>
+        </div>
+        <div class="search-result-container" id="search-result-container">
+
+        </div>
+    </div>
+</div>
+
+    </div>
+    
+    <div class="index-middle">
+        <!-- Main Content -->
+        <div class="post-container">
+    <div class="post-title">
+        怎么证明它真的睡了：休眠唤醒测试的黑盒判定与压力设计
+    </div>
+
+<div class="post-meta">
+        <!-- <span class="attr">发布于：<span>2026-12-04 21:30:00</span></span> -->
+        <span class="attr">发布于：<span>2026-12-04</span></span>
+        
+        <span class="attr">标签：/
+        
+        <a class="tag" href="/tags/#车载网络" title="车载网络">车载网络</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#测试设计" title="测试设计">测试设计</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#休眠唤醒" title="休眠唤醒">休眠唤醒</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#网络管理" title="网络管理">网络管理</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#pytest" title="pytest">pytest</a>
+        <span>/</span>
+        
+        
+        </span>
+        <span class="attr">访问：<span id="busuanzi_value_page_pv"></span>
+</span>
+</span>
+    </div>
+    <div id="toc-mobile" class="toc-article toc-mobile">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+        <button type="button" class="toc-mobile-toggle" aria-expanded="false" aria-controls="toc-mobile-list">展开</button>
+        
+    </div>
+    <div id="toc-mobile-list" class="toc-mobile-list">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A2%AB%E6%B5%8B%E7%B3%BB%E7%BB%9F%EF%BC%9A%E4%B8%A4%E4%B8%AA%E5%8F%AF%E4%BB%A5%E5%88%86%E5%88%AB%E6%8E%A7%E5%88%B6%E7%9A%84%E5%8D%8A%E8%BE%B9"><span class="toc-text">被测系统：两个可以分别控制的半边</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8E%A2%E9%92%88%E4%B8%80%EF%BC%9Aping%EF%BC%8C%E4%BB%A5%E5%8F%8A%E5%AE%83%E7%9A%84%E5%9B%9B%E4%B8%AA%E5%9D%91"><span class="toc-text">探针一：ping，以及它的四个坑</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8E%A2%E9%92%88%E4%BA%8C%EF%BC%9A%E6%80%BB%E7%BA%BF%E7%9B%91%E5%90%AC%EF%BC%8C%E5%85%88%E6%B8%85%E7%BC%93%E5%86%B2%E5%86%8D%E9%87%87%E6%A0%B7"><span class="toc-text">探针二：总线监听，先清缓冲再采样</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AD%89%E5%BE%85%E6%97%B6%E9%97%B4%E4%B8%8D%E6%98%AF%E9%AD%94%E6%B3%95%E6%95%B0"><span class="toc-text">等待时间不是魔法数</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%AD%E9%97%B4%E6%80%81%E6%89%8D%E6%98%AF%E9%87%8D%E7%82%B9%EF%BC%9Apostrun-%E5%8F%AF%E9%80%86%E6%80%A7"><span class="toc-text">中间态才是重点：postrun 可逆性</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8E%8B%E5%8A%9B%E7%94%A8%E4%BE%8B%EF%BC%9A%E5%9C%A8%E6%97%B6%E9%97%B4%E8%BD%B4%E4%B8%8A%E5%81%9A%E5%8F%82%E6%95%B0%E6%89%AB%E6%8F%8F"><span class="toc-text">压力用例：在时间轴上做参数扫描</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%89%80%E6%9C%89%E7%94%A8%E4%BE%8B%E7%9A%84%E5%85%B1%E5%90%8C%E9%AA%A8%E6%9E%B6"><span class="toc-text">所有用例的共同骨架</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BB%A3%E7%A0%81%E5%B1%82%E9%9D%A2%E5%87%A0%E4%B8%AA%E5%80%BC%E5%BE%97%E6%94%B9%E7%9A%84%E5%9C%B0%E6%96%B9"><span class="toc-text">代码层面几个值得改的地方</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E7%94%A8%E7%9A%84%E8%A6%81%E7%82%B9"><span class="toc-text">可复用的要点</span></a></li></ol>
+    </div>
+</div>
+
+    <div class="post-content ">
+        <p>测一个函数对不对，看返回值就行。测一台车有没有睡着，没有任何返回值可看。</p>
+<p>你不能进 ECU 里打个日志说“我睡了”——它真睡过去以后，日志都写不出来。所以休眠唤醒测试天生是黑盒的：只能从外面看它还应不应答、总线上还有没有声音。麻烦的是，这两条证据都不太可靠。</p>
+<p>这一篇讲怎么用不完美的探针做判断，怎么把“等多久”变成被测对象，以及几条压力用例背后到底在扫什么。</p>
+<span id="more"></span>
+
+<h2 id="被测系统：两个可以分别控制的半边"><a href="#被测系统：两个可以分别控制的半边" class="headerlink" title="被测系统：两个可以分别控制的半边"></a>被测系统：两个可以分别控制的半边</h2><p>测试台在这里扮演的是“外部唤醒源”。被测的是一台中央计算平台，里面按电源域分成两半：安全 MCU 一侧，和应用 SoC 一侧（SoC 上跑着两台虚拟机）。测试台通过两条互相独立的链路分别维持它们：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">测试 PC</span><br><span class="line">  ├── CAN 卡 ──► CAN NM（PNC48）──► 安全 MCU 侧保持唤醒</span><br><span class="line">  └── 以太网 ──► UDP NM（PNC4） ──► 应用 SoC / 实时虚拟机侧保持唤醒</span><br></pre></td></tr></table></figure>
+
+<p>两条链路独立，是整个测试设计的地基。只有独立，才能构造“一半醒、一半睡”的场景，验证部分网络没有退化成一停全停。</p>
+<p>唤醒源也分三类：节点因为本地事件主动发的叫主动唤醒；收到别人的 NM 被动保持的叫被动唤醒；收到带 PNC 位图的 NM、且自己属于对应簇才醒的，叫 PNC 唤醒。测试台用的是外部模拟：恢复周期 NM 就相当于“我要求这条网保持唤醒”，撤掉周期帧、停掉唤醒进程，系统就会自然进入休眠。</p>
+<h2 id="探针一：ping，以及它的四个坑"><a href="#探针一：ping，以及它的四个坑" class="headerlink" title="探针一：ping，以及它的四个坑"></a>探针一：ping，以及它的四个坑</h2><p>ping 在跑 pytest 的测试 PC 上执行，不在 ECU 内部。判定逻辑很朴素：回显里同时出现 <code>icmp_seq</code>、<code>ttl</code>、<code>time</code>，就算醒着；这些关键字缺失，就算睡了。</p>
+<p>能用，但不精确。四个坑：</p>
+<ol>
+<li><strong>依赖 ICMP 没被禁</strong>。有些系统或防火墙会把 ICMP 关掉，那时睡着了和醒着但拒绝应答，输出是一样的。</li>
+<li><strong>判定偏宽松</strong>。发一批包只回一两个，按“关键字出现就算在线”的规则，仍然判为醒着。这在判断“是否可用”时没问题，在判断“是否睡了”时可能掩盖问题。</li>
+<li><strong>输出格式依赖平台</strong>。Linux 的 <code>-c</code> 参数在 Windows 上不认，换测试机就得改代码。</li>
+<li><strong>分不清原因</strong>。ping 不通可能是睡了，也可能是网络断了、进程挂了、IP 配错了。它只能说明“这台机器现在不应答”。</li>
+</ol>
+<p>改进方向不复杂：用退出码判断，加超时，把包数和丢包容忍度做成参数，让判定从“文本关键字”变成可配置的判据。</p>
+<h2 id="探针二：总线监听，先清缓冲再采样"><a href="#探针二：总线监听，先清缓冲再采样" class="headerlink" title="探针二：总线监听，先清缓冲再采样"></a>探针二：总线监听，先清缓冲再采样</h2><p>CAN 侧的判定是监听总线：有报文就算醒着，采样窗口内一条都没有就算睡了。</p>
+<p>这里最容易栽的是<strong>缓冲残留</strong>。上一步的报文还躺在缓冲里，你一开始采样就全读出来了，于是明明已经睡了却被判成醒着。解决办法很土但有效：先用一个很短的窗口丢掉残留帧，再用一个够长的窗口做真正的观测。第一次是为了清场，第二次才是采样。</p>
+<p>第二个问题是判据太粗。“总线上有没有报文”是个全量判断，别人在发无关业务帧，也会让你的“总线静默”断言失败。更稳的做法是按 CAN ID 过滤，只盯着 NM 段（<code>0x500 ~ 0x57F</code>）或者你关心的那条业务报文。</p>
+<p>还有一个更根本的边界：<strong>CAN 静默不等于休眠</strong>。可能只是没人发业务帧，NM 状态机还挂在 Ready Sleep，随时会被叫醒。要确认“真睡了”，得三件事同时成立：</p>
+<ol>
+<li>CAN 上无报文；</li>
+<li>以太网侧 ping 不通；</li>
+<li>电源电流降到暗电流水平。</li>
+</ol>
+<p>前两条黑盒能覆盖，第三条要接电流探头。多数功能测试只做前两条，那就在报告里写清边界，别把“ping 不通 + 总线安静”说成“已休眠”。</p>
+<h2 id="等待时间不是魔法数"><a href="#等待时间不是魔法数" class="headerlink" title="等待时间不是魔法数"></a>等待时间不是魔法数</h2><p>所有用例里都有一堆十几秒到半分钟的等待。这些数字看起来像随便写的，其实每一个都对应一个物理过程：短的十几秒大致覆盖“撤掉唤醒源 → 走完 postrun → ready sleep → bus sleep”这一串超时；稍长一点的二十来秒留给关机流程和虚拟机停机的余量；再往上通常是在等虚拟机重新启动，比休眠慢得多。</p>
+<p>换台架、换版本，这些值都可能漂。正确的校准方式不是把数字调大，而是按最大关机周期和实测的节点退出时间重新推一遍。</p>
+<p>固定等待还会让用例变慢。更合理的做法是封装一个轮询：条件成立就继续，最多等到超时。但这也有前提：你得先知道“多久之后失败才算真睡了”，否则轮询会在状态没稳定时提前判负。</p>
+<h2 id="中间态才是重点：postrun-可逆性"><a href="#中间态才是重点：postrun-可逆性" class="headerlink" title="中间态才是重点：postrun 可逆性"></a>中间态才是重点：postrun 可逆性</h2><p>功能用例里最值钱的不是“全睡全醒”，而是那条“睡到一半被叫醒”的。</p>
+<p>流程很简短：停掉 UDP NM，只等短短几秒——这时候应用 SoC 大概已经从正常运行走到 postrun，正在往 Prepare Bus-Sleep 走，但还没睡死——立刻恢复唤醒，最后断言所有节点回到运行态。</p>
+<p>为什么单独测这个？因为状态机最容易出问题的地方不是两端，是中间。睡到一半收到唤醒请求，能不能正确回到 Network Mode，而不是卡在 Prepare Bus-Sleep 里反复进出。这是“可逆性”：进去的路，必须有一条回去的路。</p>
+<p>这段时序在真实用车上很常见：车主锁车走到一半又回来拿东西。测试里把这个只有几秒的窗口稳定复现出来，比反复跑全睡全醒更能暴露状态机的洞。</p>
+<h2 id="压力用例：在时间轴上做参数扫描"><a href="#压力用例：在时间轴上做参数扫描" class="headerlink" title="压力用例：在时间轴上做参数扫描"></a>压力用例：在时间轴上做参数扫描</h2><p>四条压力用例，本质是同一件事——断言固定住，只改等待时长或唤醒源组合：</p>
+<table>
+<thead>
+<tr>
+<th>用例</th>
+<th>变量</th>
+<th>规模</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>停发间隔递增扫描</td>
+<td>停 UDP NM 的间隔从毫秒级递增到秒级</td>
+<td>数百轮，数小时</td>
+</tr>
+<tr>
+<td>全睡全醒循环</td>
+<td>无，重复基础流程</td>
+<td>上百轮，一两个小时</td>
+</tr>
+<tr>
+<td>全局停发间隔扫描</td>
+<td>全局撤 &#x2F; 恢复唤醒，间隔从毫秒级扫到十秒</td>
+<td>近两千轮，十几个小时</td>
+</tr>
+<tr>
+<td>随机间隔长稳</td>
+<td>每轮随机睡几秒</td>
+<td>近两千轮，一天左右</td>
+</tr>
+</tbody></table>
+<p>为什么用扫描而不是挑几个点？因为状态机的边界在时间上是连续的。这会儿停和再过一会儿停，可能落在完全不同的状态里，人工挑几个点，必然漏掉中间那些缝。扫描相当于把“停在哪个时刻”这个维度跑遍；随机扫描再补上人工设计不出来的组合。</p>
+<p>代价是这类用例属于长稳或专项流水线，本地别全跑；参数化之后，CI 跑短版，长版放夜间。</p>
+<h2 id="所有用例的共同骨架"><a href="#所有用例的共同骨架" class="headerlink" title="所有用例的共同骨架"></a>所有用例的共同骨架</h2><p>拆到最里层，七条用例其实是同一个六步循环：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">① 撤唤醒源        停掉周期 NM</span><br><span class="line">② 等待超时        等系统走完超时</span><br><span class="line">③ 断言休眠        ping 不通 / CAN 总线静默</span><br><span class="line">④ 恢复唤醒源      重新发 NM，或发指定 PNC 的 NM</span><br><span class="line">⑤ 等待稳定        等系统恢复</span><br><span class="line">⑥ 断言运行        ping 通 / CAN 总线有报文</span><br></pre></td></tr></table></figure>
+
+<p>功能用例跑一遍，压力用例循环成百上千遍，只改时长或唤醒源。理解了这个骨架，加场景就是改参数，不用重写。</p>
+<h2 id="代码层面几个值得改的地方"><a href="#代码层面几个值得改的地方" class="headerlink" title="代码层面几个值得改的地方"></a>代码层面几个值得改的地方</h2><p>读这套实现，有几处问题不影响结果，但能看出设计上的粗糙：</p>
+<ul>
+<li>PNC 名称解析函数遇到不含数字的名字会抛异常，所以参数为空时的兜底分支永远走不到——兜底是假的，看着安全其实没用。</li>
+<li>位图转换函数里有一段整数 → 十六进制字符串 → 整数的往返，行为正确，纯属多余。</li>
+<li>有个常量注释写的是 PNC4，按位算法实际算出来是 PNC8，而且这个字段根本没被引用。注释和代码对不上时，以位算法为准。</li>
+<li>CAN NM 注册了周期帧，却没有配对的取消操作，靠下一条用例开头的清理兜底。</li>
+<li>ping 判定偏宽松，一批包只回一两个也算在线。</li>
+</ul>
+<p>前三条是“看着对、其实没生效”的那一类，最值得先改。测试代码里最贵的不是跑得慢，是给出了一个看起来通过的假结论。</p>
+<h2 id="可复用的要点"><a href="#可复用的要点" class="headerlink" title="可复用的要点"></a>可复用的要点</h2><ul>
+<li>黑盒判定天然不完备。真休眠要同时满足总线静默、ping 不通、电流到暗电流；只测前两条，就把边界写进报告。</li>
+<li>总线监听先采一个很短的空窗口清缓冲，再采一个长窗口做判定，残留帧是最常见的假失败来源。</li>
+<li>那些十几秒到半分钟的等待不是魔法数，对应 NM 超时、关机周期和虚拟机启动；换版本要按最大关机周期重校。</li>
+<li>中间态比两端更容易藏 bug，几秒钟那条可逆性用例比反复全睡全醒更值钱。</li>
+<li>压力测试的本质是参数扫描：断言不变，只扫等待时长和唤醒源组合。</li>
+<li>用例隔离靠 teardown，不靠下一条用例开头的清理。</li>
+</ul>
+
+        
+        <br />
+        
+    </div>
+</div>
+
+    </div>
+</div>
+
+<footer class="footer">
+    <ul class="list-inline text-center">
+        
+
+        
+
+        
+
+        
+
+        
+
+    </ul>
+
+    
+
+    <div class="footer-bottom">
+        <span class="footer-stats">
+            <span class="footer-stat" title="总访问量">
+                <span class="footer-stat-value" id="busuanzi_value_site_pv"></span>
+                <span class="footer-stat-label">次访问</span>
+            </span>
+            <span class="footer-stat-divider"></span>
+            <span class="footer-stat" title="访客数">
+                <span class="footer-stat-value" id="busuanzi_value_site_uv"></span>
+                <span class="footer-stat-label">位访客</span>
+            </span>
+        </span>
+        <span class="footer-copyright">
+            由 <a target="_blank" rel="noopener" href="https://hexo.io/">Hexo</a> 强力驱动 · 主题 <a target="_blank" rel="noopener" href="https://github.com/wu3227834/hexo-theme-aerlume">Aerlume</a>
+        </span>
+    </div>
+</footer>
+
+
+
+<script>
+    // We expose some of the variables needed by the front end
+    window.hexo_search_path = "search.json"
+    window.hexo_root = "/"
+    window.isPost = true
+</script>
+
+<script src="/js/index.js"></script>
+
+
+<!-- 不蒜子统计 - 异步加载 -->
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+
+<!-- 代码复制 / 查看源码 - 按需延迟加载（自包含，无外部依赖） -->
+<script>
+(function() {
+    function loadClipboard() {
+        if (document.querySelector('.highlight')) {
+            var s = document.createElement('script');
+            s.src = '/js/clipboard.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadClipboard);
+    } else {
+        loadClipboard();
+    }
+})();
+</script>
+
+<!-- 图片灯箱 - 按需加载 -->
+
+<script>
+(function() {
+    function loadLightbox() {
+        var container = document.querySelector('.post-content') || document.querySelector('.index-middle');
+        if (container && container.querySelector('img')) {
+            var s = document.createElement('script');
+            s.src = '/js/lightbox.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadLightbox);
+    } else {
+        loadLightbox();
+    }
+})();
+</script>
+
+
+<!-- 评论系统 - giscus -->
+
+
+</body>
+</html>
