@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang=zh-CN>
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- SEO：canonical 防重复内容 -->
+    <link rel="canonical" href="http://dax-7.github.io/2026/12/06/why-hypervisor-on-vehicle-soc/">
+
+    <!-- SEO：聚合页 noindex,follow 避免稀释主文章权重 -->
+    
+
+    <!-- SEO：description / keywords -->
+    <meta name="description" content="车端把安全实时系统和 Linux 类系统塞进同一颗 SoC，靠的不是&amp;quot;多核跑两个 OS&amp;quot;，而是 Hypervisor 在 EL2 做资源分区。这篇讲清 Type1/Type2、隔离四件套、vCPU 绑核与时间片，以及共享核为什么会引出锁感知调度。">
+    <meta name="keywords" content="Embedded Linux, Edge AI, C++, Linux，Jetson, NXP">
+
+    <!-- SEO：Open Graph -->
+    <meta property="og:title" content="车端为什么需要 Hypervisor：一颗 SoC 怎么分给两套系统 | Dax&amp;#39;s Tech Blog">
+    <meta property="og:description" content="车端把安全实时系统和 Linux 类系统塞进同一颗 SoC，靠的不是&amp;quot;多核跑两个 OS&amp;quot;，而是 Hypervisor 在 EL2 做资源分区。这篇讲清 Type1/Type2、隔离四件套、vCPU 绑核与时间片，以及共享核为什么会引出锁感知调度。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="http://dax-7.github.io/2026/12/06/why-hypervisor-on-vehicle-soc/">
+    <meta property="og:site_name" content="Dax&#39;s Tech Blog">
+    <meta property="og:locale" content="zh_CN">
+    
+    <meta property="article:author" content="Dax">
+    <meta property="article:published_time" content="2026-12-06T00:00:00.000Z">
+    
+    
+
+    <!-- SEO：Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="车端为什么需要 Hypervisor：一颗 SoC 怎么分给两套系统 | Dax&amp;#39;s Tech Blog">
+    <meta name="twitter:description" content="车端把安全实时系统和 Linux 类系统塞进同一颗 SoC，靠的不是&amp;quot;多核跑两个 OS&amp;quot;，而是 Hypervisor 在 EL2 做资源分区。这篇讲清 Type1/Type2、隔离四件套、vCPU 绑核与时间片，以及共享核为什么会引出锁感知调度。">
+
+    <!-- RSS 订阅 -->
+    <link rel="alternate" type="application/rss+xml" title="Dax&#39;s Tech Blog" href="/atom.xml">
+
+    <!-- 分页 prev/next 信号 -->
+    
+    <link rel="prev" href="http://dax-7.github.io/">
+    
+    
+    <link rel="next" href="http://dax-7.github.io/">
+    
+
+    <link rel="shortcut icon" href="/img/favicon.ico">
+
+    <title>车端为什么需要 Hypervisor：一颗 SoC 怎么分给两套系统 | Dax&#39;s Tech Blog</title>
+
+    <!-- JSON-LD 结构化数据 -->
+    
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "http://dax-7.github.io/2026/12/06/why-hypervisor-on-vehicle-soc/"
+      },
+      "headline": "车端为什么需要 Hypervisor：一颗 SoC 怎么分给两套系统",
+      "description": "车端把安全实时系统和 Linux 类系统塞进同一颗 SoC，靠的不是\"多核跑两个 OS\"，而是 Hypervisor 在 EL2 做资源分区。这篇讲清 Type1/Type2、隔离四件套、vCPU 绑核与时间片，以及共享核为什么会引出锁感知调度。",
+      "author": {
+        "@type": "Person",
+        "name": "Dax"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Dax&#39;s Tech Blog"
+      },
+      "datePublished": "2026-12-06T00:00:00.000Z"
+    }
+    </script>
+    
+
+    <!-- 资源提示：提前建立连接 -->
+    <link rel="preconnect" href="https://at.alicdn.com" crossorigin>
+    <link rel="dns-prefetch" href="//busuanzi.ibruce.info">
+
+    <!-- 关键 CSS：主样式同步加载 -->
+    
+<link rel="stylesheet" href="/css/aerlume.css">
+
+
+    <style>@font-face{font-family:'Aerlume Local';src:url('/fonts/TsangerYuYangT_W03_W03.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}:root{--aerlume-local-font:'Aerlume Local'}</style>
+
+    <!-- iconfont 异步加载 -->
+    <link rel="preload" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css"></noscript>
+
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+<body>
+
+<div class="site-nav-toggle" id="site-nav-toggle">
+    <button type="button" aria-controls="nav-content" aria-expanded="false" aria-label="打开站点导航">
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+    </button>
+</div>
+
+<div class="index-about">
+    <i> 随便记记 </i>
+</div>
+
+<div class="index-about-mobile">
+    <i>随便记记</i>
+</div>
+
+<div class="index-container">
+    
+    <div class="index-left is-collapsed">
+        <div class="nav is-collapsed" id="nav">
+    <button class="nav-toggle-btn" id="nav-toggle-btn" title="展开导航">
+        <svg class="nav-toggle-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+        <svg class="nav-toggle-icon-collapse" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <line x1="8" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="18" x2="20" y2="18"></line>
+        </svg>
+    </button>
+    <div class="avatar-name">
+        
+        <div class="avatar radius">
+            <img src="/img/makima_head.png" />
+        </div>
+        
+        <div class="name">
+            <i>Dax</i>
+        </div>
+    </div>
+    <div class="contents" id="nav-content" aria-label="站点导航">
+        <ul>
+            <li >
+                <a href="/">
+                    <i class="iconfont icon-shouye1"></i>
+                    <span>主页</span>
+                </a>
+            </li>
+            <li >
+                <a href="/tags">
+                    <i class="iconfont icon-biaoqian1"></i>
+                    <span>标签</span>
+                </a>
+            </li>
+            <li >
+                <a href="/archives">
+                    <i class="iconfont icon-guidang2"></i>
+                    <span>存档</span>
+                </a>
+            </li>
+            <li >
+                <a href="/about/">
+                    <i class="iconfont icon-guanyu2"></i>
+                    <span>关于</span>
+                </a>
+            </li>
+            
+            <li>
+                <button id="search" type="button" aria-label="搜索文章" aria-haspopup="dialog">
+                    <i class="iconfont icon-sousuo1"></i>
+                    <span>搜索</span>
+                </button>
+            </li>
+            
+        </ul>
+    </div>
+    
+        <div id="toc" class="toc-article">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+    </div>
+    <div id="" class="">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#Type1-%E5%92%8C-Type2-%E7%9A%84%E5%88%86%E6%B0%B4%E5%B2%AD"><span class="toc-text">Type1 和 Type2 的分水岭</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%9A%94%E7%A6%BB%E5%88%B0%E5%BA%95%E9%9D%A0%E4%BB%80%E4%B9%88%E6%92%91%E8%B5%B7%E6%9D%A5"><span class="toc-text">隔离到底靠什么撑起来</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E9%A2%97-SoC-%E6%80%8E%E4%B9%88%E5%88%86%EF%BC%9A%E7%8B%AC%E5%8D%A0%E6%A0%B8%E5%8A%A0%E5%85%B1%E4%BA%AB%E6%A0%B8"><span class="toc-text">一颗 SoC 怎么分：独占核加共享核</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%99%9A%E6%8B%9F%E5%87%BA%E6%9D%A5%E7%9A%84%E4%B8%9C%E8%A5%BF%E6%9C%89%E5%93%AA%E4%BA%9B"><span class="toc-text">虚拟出来的东西有哪些</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%9C%9F%E6%AD%A3%E9%9A%BE%E7%9A%84%E6%98%AF%E5%88%86%E5%AE%8C%E4%B9%8B%E5%90%8E%E4%B8%8D%E7%BF%BB%E8%BD%A6"><span class="toc-text">真正难的是分完之后不翻车</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E8%BD%A6%E7%AB%AF%E9%9D%9E%E5%BE%97%E8%A6%81-Hypervisor"><span class="toc-text">为什么车端非得要 Hypervisor</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BB%A3%E4%BB%B7%E4%B8%8E%E8%BE%B9%E7%95%8C"><span class="toc-text">代价与边界</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%93%E8%AE%BA%E4%B8%8E%E5%8F%AF%E5%A4%8D%E7%94%A8%E8%A6%81%E7%82%B9"><span class="toc-text">结论与可复用要点</span></a></li></ol>
+    </div>
+</div>
+
+    
+</div>
+
+
+<div class="search-field" id="search-field" role="dialog" aria-modal="true" aria-label="搜索文章">
+    <div class="search-bg" id="search-bg"></div>
+    <div class="search-container">
+        <div class="search-input">
+            <button id="esc-search" type="button" aria-label="关闭搜索"><i class="icon-fanhui iconfont"></i></button>
+            <input id="search-input" type="search" placeholder="输入关键词，按 Enter 搜索" autocomplete="off"/>
+            <button id="begin-search" type="button">搜索</button>
+        </div>
+        <div class="search-result-container" id="search-result-container">
+
+        </div>
+    </div>
+</div>
+
+    </div>
+    
+    <div class="index-middle">
+        <!-- Main Content -->
+        <div class="post-container">
+    <div class="post-title">
+        车端为什么需要 Hypervisor：一颗 SoC 怎么分给两套系统
+    </div>
+
+<div class="post-meta">
+        <!-- <span class="attr">发布于：<span>2026-12-06 08:00:00</span></span> -->
+        <span class="attr">发布于：<span>2026-12-06</span></span>
+        
+        <span class="attr">标签：/
+        
+        <a class="tag" href="/tags/#虚拟化" title="虚拟化">虚拟化</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#Hypervisor" title="Hypervisor">Hypervisor</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#功能安全" title="功能安全">功能安全</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#嵌入式系统" title="嵌入式系统">嵌入式系统</a>
+        <span>/</span>
+        
+        
+        </span>
+        <span class="attr">访问：<span id="busuanzi_value_page_pv"></span>
+</span>
+</span>
+    </div>
+    <div id="toc-mobile" class="toc-article toc-mobile">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+        <button type="button" class="toc-mobile-toggle" aria-expanded="false" aria-controls="toc-mobile-list">展开</button>
+        
+    </div>
+    <div id="toc-mobile-list" class="toc-mobile-list">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#Type1-%E5%92%8C-Type2-%E7%9A%84%E5%88%86%E6%B0%B4%E5%B2%AD"><span class="toc-text">Type1 和 Type2 的分水岭</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%9A%94%E7%A6%BB%E5%88%B0%E5%BA%95%E9%9D%A0%E4%BB%80%E4%B9%88%E6%92%91%E8%B5%B7%E6%9D%A5"><span class="toc-text">隔离到底靠什么撑起来</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E9%A2%97-SoC-%E6%80%8E%E4%B9%88%E5%88%86%EF%BC%9A%E7%8B%AC%E5%8D%A0%E6%A0%B8%E5%8A%A0%E5%85%B1%E4%BA%AB%E6%A0%B8"><span class="toc-text">一颗 SoC 怎么分：独占核加共享核</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%99%9A%E6%8B%9F%E5%87%BA%E6%9D%A5%E7%9A%84%E4%B8%9C%E8%A5%BF%E6%9C%89%E5%93%AA%E4%BA%9B"><span class="toc-text">虚拟出来的东西有哪些</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%9C%9F%E6%AD%A3%E9%9A%BE%E7%9A%84%E6%98%AF%E5%88%86%E5%AE%8C%E4%B9%8B%E5%90%8E%E4%B8%8D%E7%BF%BB%E8%BD%A6"><span class="toc-text">真正难的是分完之后不翻车</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E8%BD%A6%E7%AB%AF%E9%9D%9E%E5%BE%97%E8%A6%81-Hypervisor"><span class="toc-text">为什么车端非得要 Hypervisor</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BB%A3%E4%BB%B7%E4%B8%8E%E8%BE%B9%E7%95%8C"><span class="toc-text">代价与边界</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%93%E8%AE%BA%E4%B8%8E%E5%8F%AF%E5%A4%8D%E7%94%A8%E8%A6%81%E7%82%B9"><span class="toc-text">结论与可复用要点</span></a></li></ol>
+    </div>
+</div>
+
+    <div class="post-content ">
+        <p>一颗 SoC 上同时跑两套系统，听起来像”开两个虚拟机”。但车端真正难的不是把 OS 启动两次，而是让两边互不打扰，并且各自都满足自己的时序要求。这中间的隔离层，就是 Hypervisor。</p>
+<span id="more"></span>
+
+<p>先把三个容易混的概念分开，这是所有选型的第一步：</p>
+<table>
+<thead>
+<tr>
+<th>概念</th>
+<th>做什么</th>
+<th>关键点</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>仿真</td>
+<td>在 A 平台构建 B 平台</td>
+<td>每条指令都要翻译，慢，但能跑异构指令集</td>
+</tr>
+<tr>
+<td>虚拟化</td>
+<td>在同一平台构建多个同接口的平台</td>
+<td>指令直接在硬件上跑，只在特权指令和设备访问上拦截</td>
+</tr>
+<tr>
+<td>容器</td>
+<td>共享同一个内核，只做命名空间与资源隔离</td>
+<td>没有 Hypervisor，隔离强度低一个数量级</td>
+</tr>
+</tbody></table>
+<p>仿真是”假装自己是别人”，虚拟化是”把自己复制几份”。想跑异构指令集，选仿真；想在同架构上跑多个 OS，选虚拟化；只想隔离应用资源，容器就够了。</p>
+<h2 id="Type1-和-Type2-的分水岭"><a href="#Type1-和-Type2-的分水岭" class="headerlink" title="Type1 和 Type2 的分水岭"></a>Type1 和 Type2 的分水岭</h2><p>Hypervisor 是比操作系统更底层的特权级软件，负责管理、监控上层的多个虚拟机。它分两类：</p>
+<ul>
+<li><strong>Type1（裸金属型）</strong>：直接跑在物理硬件上，没有宿主 OS 的开销，性能高、隔离强。车端和数据中心生产环境用的是这一类。</li>
+<li><strong>Type2（宿主型）</strong>：跑在通用宿主 OS 之上，IO 延迟较高，主要用于桌面端开发和调试。</li>
+</ul>
+<p>分水岭只有一条：有没有宿主 OS。有宿主，就一定有宿主本身的开销和不确定性。车端要的是确定性，所以只能选 Type1。</p>
+<p>虚拟化的实现也经历了几代。最早靠二进制翻译：扫描并替换敏感指令，每条都要过一遍，慢。后来 CPU 增加了硬件虚拟化支持，非敏感指令直接在硬件上跑，只在特权操作上拦截，成为主流。再往后是半虚拟化：Hypervisor 提供 hypercall 接口，Guest 知道自己被虚拟化，主动配合，virtio 就是典型。三者不是互斥的，现代方案常把硬件虚拟化和半虚拟化混用。</p>
+<h2 id="隔离到底靠什么撑起来"><a href="#隔离到底靠什么撑起来" class="headerlink" title="隔离到底靠什么撑起来"></a>隔离到底靠什么撑起来</h2><p>Hypervisor 不是”把两个 OS 放在一起就跑”。隔离要同时成立，至少需要四样东西：</p>
+<ul>
+<li><strong>CPU 特权级</strong>：ARM 的 EL0&#x2F;EL1&#x2F;EL2。Guest OS 跑在 EL1，Hypervisor 跑在 EL2，Guest 无法绕过它。</li>
+<li><strong>MMU Stage2 页表</strong>：Guest 管自己的 Stage1，Hypervisor 管 Stage2。每个 VM 只看到自己的物理内存，互相不可见。</li>
+<li><strong>SMMU（IOMMU）</strong>：给设备做地址翻译与隔离。设备直通给某个 VM 时，DMA 也要被框住。</li>
+<li><strong>中断控制器虚拟化（vGIC）</strong>：物理中断先到 Hypervisor，再分发给对应的 vCPU。</li>
+</ul>
+<p>这四件事缺一个，隔离就是”看起来隔离”。尤其是设备直通：如果只做了 CPU 和内存隔离，却让设备 DMA 随便访问，前面的隔离就漏了。</p>
+<h2 id="一颗-SoC-怎么分：独占核加共享核"><a href="#一颗-SoC-怎么分：独占核加共享核" class="headerlink" title="一颗 SoC 怎么分：独占核加共享核"></a>一颗 SoC 怎么分：独占核加共享核</h2><p>常见的分配方式有两种，而且经常并存：</p>
+<ol>
+<li><strong>独占核</strong>：一个物理核只给一个 vCPU。Hypervisor 启动时把 vCPU 线程绑到目标物理核，简单，没有干扰。</li>
+<li><strong>共享核加时间片</strong>：一个物理核被多个 VM 的 vCPU 分时复用。Hypervisor 按固定的 tick 调度，每个 vCPU 在 guest 设备树里配置时间片。</li>
+</ol>
+<p>举个具体配置：某个共享核的调度 tick 是 200 微秒，应用侧 vCPU 分 1 个 tick，实时侧分 3 个 tick，结果就是应用侧约四分之一、实时侧约四分之三。这个比例是特定平台、特定负载下的配额，不是通用值。文档里的目标通常是应用侧的额外延迟最坏情况控制在毫秒级以内，但这同样要看具体硬件和负载。</p>
+<p>这里要澄清一个误解：Hypervisor 不是”把一个核虚拟化成一堆核”，而是把物理核、内存、中断、外设按策略分给两个系统。Guest 看到的 vCPU 数量，和物理核数量没有一一对应关系。</p>
+<h2 id="虚拟出来的东西有哪些"><a href="#虚拟出来的东西有哪些" class="headerlink" title="虚拟出来的东西有哪些"></a>虚拟出来的东西有哪些</h2><table>
+<thead>
+<tr>
+<th>类别</th>
+<th>虚拟出来的东西</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>CPU</td>
+<td>vCPU、vGIC、vPSCI</td>
+<td>vGIC 管中断分发；vPSCI 让 VM 能重启、关机，也能拉起 secondary vCPU</td>
+</tr>
+<tr>
+<td>内存</td>
+<td>Stage2 页表、每 VM 独立地址空间</td>
+<td>VM 管 Stage1，Hypervisor 管 Stage2</td>
+</tr>
+<tr>
+<td>串口</td>
+<td>vUART、串口复用</td>
+<td>多个 VM 可以共用一个物理串口</td>
+</tr>
+<tr>
+<td>块与网络</td>
+<td>VirtIO-BLK &#x2F; NET &#x2F; Console、虚拟网桥</td>
+<td>半虚拟化，Guest 知道自己在虚拟化里</td>
+</tr>
+<tr>
+<td>GPIO</td>
+<td>虚拟 GPIO</td>
+<td>支持从 VM 外部触发关机</td>
+</tr>
+<tr>
+<td>直通</td>
+<td>PCIe、网卡、eMMC 等</td>
+<td>VM 直接操作真设备，SMMU 兜底做地址翻译</td>
+</tr>
+</tbody></table>
+<p>设备访问的路径值得看一眼：Guest 访问设备 → EL2 捕获 → 合成 fault IPC → 交给对应 VMM 的事件循环 → 再转发给设备服务去做真实硬件访问。整条链路是同步的，Guest 的 vCPU 在 fault 处理期间是阻塞的。这也解释了为什么直通设备的性能更好：能直通，就少一次转发。</p>
+<p>有些东西则刻意不虚拟化。实时侧的 MCU 通常不虚拟化，它负责电源管理和唤醒，没有它应用 SoC 可能根本起不来。物理计数器默认也不虚拟化：不管 vCPU 是否在跑，物理计数都在走；需要精确计时时，再打开虚拟计数偏移。</p>
+<h2 id="真正难的是分完之后不翻车"><a href="#真正难的是分完之后不翻车" class="headerlink" title="真正难的是分完之后不翻车"></a>真正难的是分完之后不翻车</h2><p>分时间片本身不难，难的是分完之后性能不塌。嵌入式场景里有几个很典型的补丁：</p>
+<ul>
+<li><strong>WFI Trap</strong>：Guest 执行 WFI 等中断时，如果不管，它会白占整个时间片。配置 trap 后，Hypervisor 捕获到 WFI 就直接 yield，让别的 vCPU 跑。</li>
+<li><strong>锁感知调度</strong>：Guest OS 里如果有一个大内核锁，多个 vCPU 进内核都要抢。某个 vCPU 持锁却被切走，其他 vCPU 会长时间自旋等锁，性能雪崩。做法是在共享页里维护 <code>locked</code> 和 <code>yield</code> 两个标志：Hypervisor 发现 vCPU 持锁，就让它多跑一个时间片；vCPU 在 unlock 时看到 yield 标志，主动发 hypercall 让出 CPU。</li>
+<li><strong>vCPU 线程优先级</strong>：保证 vCPU 之间、vCPU 与普通线程之间的相对次序。</li>
+<li><strong>虚拟计时偏移</strong>：Guest 被抢占时，物理计数器还在走，虚拟计时会失真；可以让虚拟计数只在 vCPU 运行时累加。</li>
+</ul>
+<p>锁感知调度这一条值得单独说。它意味着 Hypervisor 必须理解 Guest OS 内部的锁语义，这在通用虚拟化里几乎不可接受——违反分层。但在车端，为了把共享核的性能拿回来，大家愿意破这个例。分层原则在性能红线面前会让步，这不是教条问题。</p>
+<h2 id="为什么车端非得要-Hypervisor"><a href="#为什么车端非得要-Hypervisor" class="headerlink" title="为什么车端非得要 Hypervisor"></a>为什么车端非得要 Hypervisor</h2><p>原因不止”省一颗芯片”：</p>
+<ul>
+<li><strong>两套系统必须同时存在</strong>：一套功能安全、强实时，一套生态丰富、易开发。分开上两颗芯片，成本和线束都受不了。</li>
+<li><strong>故障隔离</strong>：单个任务或服务崩溃不能引发全系统失效。不同子系统放进独立 VM，单点故障不扩散；Hypervisor 自身只有几万行代码，远少于 Linux 的几百万行，自身出 bug 的概率也更低。</li>
+<li><strong>知识产权保护</strong>：需要开源的 GPL 驱动和核心商业代码可以分属不同 VM，既吃到开源红利，又不泄露核心代码。</li>
+<li><strong>软硬件解耦</strong>：Guest OS 只需要很少改动就能跨平台移植，延长长周期维护系统的寿命。</li>
+<li><strong>成本</strong>：用虚拟化替掉一颗物理芯片，这是最直接的工程动机。</li>
+</ul>
+<p>和桌面虚拟机比，差别不在”能不能跑”，而在目标和约束。桌面虚拟机服务于开发者，想开就开、能快照克隆，实时性不在考虑范围；车端 Hypervisor 是系统组成的一部分，随整机启动，Guest 数量固定，一个 VM 崩了不能影响另一个。设备模型也不一样：桌面虚拟机大量模拟虚拟显卡、虚拟网卡；车端是虚拟设备加大量真实设备直通，靠 SMMU 做隔离。</p>
+<h2 id="代价与边界"><a href="#代价与边界" class="headerlink" title="代价与边界"></a>代价与边界</h2><p>Hypervisor 不是免费的。它多了一层调度和拦截，设备直通、中断路由、时间片调参都会增加复杂度；硬件也必须支持 EL2、Stage2、SMMU 和 vGIC，否则隔离不完整。Guest 数量通常是固定的，随整机一起启动，不存在桌面虚拟机那种想开就开、快照克隆的用法。</p>
+<p>如果一套系统就能满足需求和成本，没必要上 Hypervisor。它带来的调度、直通和调试复杂度是实打实的；只有在”必须把不同安全等级、不同实时性要求的系统放进同一颗芯片”时，这笔账才算得过来。</p>
+<p>一句话概括：虚拟化的本质，是把资源分配权从 OS 手里收上来。CPU 时间、内存、设备，谁掌握分配权，谁就是 Hypervisor。想清楚这句话，很多架构问题会自己浮出答案。</p>
+<h2 id="结论与可复用要点"><a href="#结论与可复用要点" class="headerlink" title="结论与可复用要点"></a>结论与可复用要点</h2><ul>
+<li>先分清仿真、虚拟化、容器，三者性能差一个数量级。</li>
+<li>Type1 和 Type2 的分水岭是有没有宿主 OS；车端要确定性，选 Type1。</li>
+<li>判断隔离是否闭环，看四件事：特权级、Stage2、SMMU、vGIC。</li>
+<li>独占核简单，共享核才难；共享之后要配 QoS、时间片、WFI trap、锁感知调度。</li>
+<li>车端用 Hypervisor，核心是把安全实时系统和富功能系统放在一颗芯片上，同时保住隔离、时序和成本。</li>
+</ul>
+
+        
+        <br />
+        
+    </div>
+</div>
+
+    </div>
+</div>
+
+<footer class="footer">
+    <ul class="list-inline text-center">
+        
+
+        
+
+        
+
+        
+
+        
+
+    </ul>
+
+    
+
+    <div class="footer-bottom">
+        <span class="footer-stats">
+            <span class="footer-stat" title="总访问量">
+                <span class="footer-stat-value" id="busuanzi_value_site_pv"></span>
+                <span class="footer-stat-label">次访问</span>
+            </span>
+            <span class="footer-stat-divider"></span>
+            <span class="footer-stat" title="访客数">
+                <span class="footer-stat-value" id="busuanzi_value_site_uv"></span>
+                <span class="footer-stat-label">位访客</span>
+            </span>
+        </span>
+        <span class="footer-copyright">
+            由 <a target="_blank" rel="noopener" href="https://hexo.io/">Hexo</a> 强力驱动 · 主题 <a target="_blank" rel="noopener" href="https://github.com/wu3227834/hexo-theme-aerlume">Aerlume</a>
+        </span>
+    </div>
+</footer>
+
+
+
+<script>
+    // We expose some of the variables needed by the front end
+    window.hexo_search_path = "search.json"
+    window.hexo_root = "/"
+    window.isPost = true
+</script>
+
+<script src="/js/index.js"></script>
+
+
+<!-- 不蒜子统计 - 异步加载 -->
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+
+<!-- 代码复制 / 查看源码 - 按需延迟加载（自包含，无外部依赖） -->
+<script>
+(function() {
+    function loadClipboard() {
+        if (document.querySelector('.highlight')) {
+            var s = document.createElement('script');
+            s.src = '/js/clipboard.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadClipboard);
+    } else {
+        loadClipboard();
+    }
+})();
+</script>
+
+<!-- 图片灯箱 - 按需加载 -->
+
+<script>
+(function() {
+    function loadLightbox() {
+        var container = document.querySelector('.post-content') || document.querySelector('.index-middle');
+        if (container && container.querySelector('img')) {
+            var s = document.createElement('script');
+            s.src = '/js/lightbox.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadLightbox);
+    } else {
+        loadLightbox();
+    }
+})();
+</script>
+
+
+<!-- 评论系统 - giscus -->
+
+
+</body>
+</html>

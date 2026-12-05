@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang=zh-CN>
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- SEO：canonical 防重复内容 -->
+    <link rel="canonical" href="http://dax-7.github.io/2026/12/06/irq-affinity-test-design/">
+
+    <!-- SEO：聚合页 noindex,follow 避免稀释主文章权重 -->
+    
+
+    <!-- SEO：description / keywords -->
+    <meta name="description" content="这三个脚本测的不是&amp;quot;中断有没有被均衡&amp;quot;，而是你手动设置的绑核配置会不会被内核或 irqbalance 偷偷改掉。手法是控制变量加前后差分：停掉或约束干扰源，绑核，加负载，记录前后快照，再用 diff 判断。">
+    <meta name="keywords" content="Embedded Linux, Edge AI, C++, Linux，Jetson, NXP">
+
+    <!-- SEO：Open Graph -->
+    <meta property="og:title" content="中断绑核会不会被偷偷改掉：一份控制变量测试的设计 | Dax&amp;#39;s Tech Blog">
+    <meta property="og:description" content="这三个脚本测的不是&amp;quot;中断有没有被均衡&amp;quot;，而是你手动设置的绑核配置会不会被内核或 irqbalance 偷偷改掉。手法是控制变量加前后差分：停掉或约束干扰源，绑核，加负载，记录前后快照，再用 diff 判断。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="http://dax-7.github.io/2026/12/06/irq-affinity-test-design/">
+    <meta property="og:site_name" content="Dax&#39;s Tech Blog">
+    <meta property="og:locale" content="zh_CN">
+    
+    <meta property="article:author" content="Dax">
+    <meta property="article:published_time" content="2026-12-06T01:30:00.000Z">
+    
+    
+
+    <!-- SEO：Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="中断绑核会不会被偷偷改掉：一份控制变量测试的设计 | Dax&amp;#39;s Tech Blog">
+    <meta name="twitter:description" content="这三个脚本测的不是&amp;quot;中断有没有被均衡&amp;quot;，而是你手动设置的绑核配置会不会被内核或 irqbalance 偷偷改掉。手法是控制变量加前后差分：停掉或约束干扰源，绑核，加负载，记录前后快照，再用 diff 判断。">
+
+    <!-- RSS 订阅 -->
+    <link rel="alternate" type="application/rss+xml" title="Dax&#39;s Tech Blog" href="/atom.xml">
+
+    <!-- 分页 prev/next 信号 -->
+    
+    <link rel="prev" href="http://dax-7.github.io/">
+    
+    
+    <link rel="next" href="http://dax-7.github.io/">
+    
+
+    <link rel="shortcut icon" href="/img/favicon.ico">
+
+    <title>中断绑核会不会被偷偷改掉：一份控制变量测试的设计 | Dax&#39;s Tech Blog</title>
+
+    <!-- JSON-LD 结构化数据 -->
+    
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "http://dax-7.github.io/2026/12/06/irq-affinity-test-design/"
+      },
+      "headline": "中断绑核会不会被偷偷改掉：一份控制变量测试的设计",
+      "description": "这三个脚本测的不是\"中断有没有被均衡\"，而是你手动设置的绑核配置会不会被内核或 irqbalance 偷偷改掉。手法是控制变量加前后差分：停掉或约束干扰源，绑核，加负载，记录前后快照，再用 diff 判断。",
+      "author": {
+        "@type": "Person",
+        "name": "Dax"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Dax&#39;s Tech Blog"
+      },
+      "datePublished": "2026-12-06T01:30:00.000Z"
+    }
+    </script>
+    
+
+    <!-- 资源提示：提前建立连接 -->
+    <link rel="preconnect" href="https://at.alicdn.com" crossorigin>
+    <link rel="dns-prefetch" href="//busuanzi.ibruce.info">
+
+    <!-- 关键 CSS：主样式同步加载 -->
+    
+<link rel="stylesheet" href="/css/aerlume.css">
+
+
+    <style>@font-face{font-family:'Aerlume Local';src:url('/fonts/TsangerYuYangT_W03_W03.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}:root{--aerlume-local-font:'Aerlume Local'}</style>
+
+    <!-- iconfont 异步加载 -->
+    <link rel="preload" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css"></noscript>
+
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+<body>
+
+<div class="site-nav-toggle" id="site-nav-toggle">
+    <button type="button" aria-controls="nav-content" aria-expanded="false" aria-label="打开站点导航">
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+    </button>
+</div>
+
+<div class="index-about">
+    <i> 随便记记 </i>
+</div>
+
+<div class="index-about-mobile">
+    <i>随便记记</i>
+</div>
+
+<div class="index-container">
+    
+    <div class="index-left is-collapsed">
+        <div class="nav is-collapsed" id="nav">
+    <button class="nav-toggle-btn" id="nav-toggle-btn" title="展开导航">
+        <svg class="nav-toggle-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+        <svg class="nav-toggle-icon-collapse" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <line x1="8" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="18" x2="20" y2="18"></line>
+        </svg>
+    </button>
+    <div class="avatar-name">
+        
+        <div class="avatar radius">
+            <img src="/img/makima_head.png" />
+        </div>
+        
+        <div class="name">
+            <i>Dax</i>
+        </div>
+    </div>
+    <div class="contents" id="nav-content" aria-label="站点导航">
+        <ul>
+            <li >
+                <a href="/">
+                    <i class="iconfont icon-shouye1"></i>
+                    <span>主页</span>
+                </a>
+            </li>
+            <li >
+                <a href="/tags">
+                    <i class="iconfont icon-biaoqian1"></i>
+                    <span>标签</span>
+                </a>
+            </li>
+            <li >
+                <a href="/archives">
+                    <i class="iconfont icon-guidang2"></i>
+                    <span>存档</span>
+                </a>
+            </li>
+            <li >
+                <a href="/about/">
+                    <i class="iconfont icon-guanyu2"></i>
+                    <span>关于</span>
+                </a>
+            </li>
+            
+            <li>
+                <button id="search" type="button" aria-label="搜索文章" aria-haspopup="dialog">
+                    <i class="iconfont icon-sousuo1"></i>
+                    <span>搜索</span>
+                </button>
+            </li>
+            
+        </ul>
+    </div>
+    
+        <div id="toc" class="toc-article">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+    </div>
+    <div id="" class="">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%AD%E6%96%AD%E8%A6%81%E5%88%86%E6%A0%B8"><span class="toc-text">为什么中断要分核</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%88%E6%8A%8A-IRQ-%E5%92%8C%E4%BA%B2%E5%92%8C%E6%80%A7%E6%90%9E%E6%B8%85%E6%A5%9A"><span class="toc-text">先把 IRQ 和亲和性搞清楚</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#irqbalance-%E4%B8%BA%E4%BB%80%E4%B9%88%E4%BC%9A%E8%A6%86%E7%9B%96%E4%BD%A0%E7%9A%84%E9%85%8D%E7%BD%AE"><span class="toc-text">irqbalance 为什么会覆盖你的配置</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B5%8B%E8%AF%95%E6%9E%B6%E6%9E%84%EF%BC%9APython-%E7%BC%96%E6%8E%92%EF%BC%8CShell-%E6%89%A7%E8%A1%8C"><span class="toc-text">测试架构：Python 编排，Shell 执行</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E4%B8%AA%E8%84%9A%E6%9C%AC%EF%BC%8C%E5%8F%AA%E6%94%B9%E4%B8%80%E4%B8%AA%E5%9B%A0%E7%B4%A0"><span class="toc-text">三个脚本，只改一个因素</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%84%9A%E6%9C%AC-A%EF%BC%9A%E5%81%9C%E6%8E%89-irqbalance"><span class="toc-text">脚本 A：停掉 irqbalance</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%84%9A%E6%9C%AC-B%EF%BC%9Aban-%E6%8E%89-CPU"><span class="toc-text">脚本 B：ban 掉 CPU</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%84%9A%E6%9C%AC-C%EF%BC%9Aban-%E6%8E%89-IRQ"><span class="toc-text">脚本 C：ban 掉 IRQ</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E4%B8%AA%E8%84%9A%E6%9C%AC%E6%94%BE%E5%9C%A8%E4%B8%80%E8%B5%B7%E7%9C%8B"><span class="toc-text">三个脚本放在一起看</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%BF%99%E5%A5%97%E6%B5%8B%E8%AF%95%E6%89%8B%E6%B3%95%E5%80%BC%E5%BE%97%E5%A4%8D%E7%94%A8"><span class="toc-text">这套测试手法值得复用</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%87%A0%E4%B8%AA%E5%B1%80%E9%99%90%EF%BC%8C%E5%88%AB%E6%8A%8A%E9%80%9A%E8%BF%87%E5%BD%93%E6%88%90%E7%BB%93%E8%AE%BA"><span class="toc-text">几个局限，别把通过当成结论</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%93%E8%AE%BA"><span class="toc-text">结论</span></a></li></ol>
+    </div>
+</div>
+
+    
+</div>
+
+
+<div class="search-field" id="search-field" role="dialog" aria-modal="true" aria-label="搜索文章">
+    <div class="search-bg" id="search-bg"></div>
+    <div class="search-container">
+        <div class="search-input">
+            <button id="esc-search" type="button" aria-label="关闭搜索"><i class="icon-fanhui iconfont"></i></button>
+            <input id="search-input" type="search" placeholder="输入关键词，按 Enter 搜索" autocomplete="off"/>
+            <button id="begin-search" type="button">搜索</button>
+        </div>
+        <div class="search-result-container" id="search-result-container">
+
+        </div>
+    </div>
+</div>
+
+    </div>
+    
+    <div class="index-middle">
+        <!-- Main Content -->
+        <div class="post-container">
+    <div class="post-title">
+        中断绑核会不会被偷偷改掉：一份控制变量测试的设计
+    </div>
+
+<div class="post-meta">
+        <!-- <span class="attr">发布于：<span>2026-12-06 09:30:00</span></span> -->
+        <span class="attr">发布于：<span>2026-12-06</span></span>
+        
+        <span class="attr">标签：/
+        
+        <a class="tag" href="/tags/#Linux" title="Linux">Linux</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#性能测试" title="性能测试">性能测试</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#中断" title="中断">中断</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#亲和性" title="亲和性">亲和性</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#测试设计" title="测试设计">测试设计</a>
+        <span>/</span>
+        
+        
+        </span>
+        <span class="attr">访问：<span id="busuanzi_value_page_pv"></span>
+</span>
+</span>
+    </div>
+    <div id="toc-mobile" class="toc-article toc-mobile">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+        <button type="button" class="toc-mobile-toggle" aria-expanded="false" aria-controls="toc-mobile-list">展开</button>
+        
+    </div>
+    <div id="toc-mobile-list" class="toc-mobile-list">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%AD%E6%96%AD%E8%A6%81%E5%88%86%E6%A0%B8"><span class="toc-text">为什么中断要分核</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%88%E6%8A%8A-IRQ-%E5%92%8C%E4%BA%B2%E5%92%8C%E6%80%A7%E6%90%9E%E6%B8%85%E6%A5%9A"><span class="toc-text">先把 IRQ 和亲和性搞清楚</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#irqbalance-%E4%B8%BA%E4%BB%80%E4%B9%88%E4%BC%9A%E8%A6%86%E7%9B%96%E4%BD%A0%E7%9A%84%E9%85%8D%E7%BD%AE"><span class="toc-text">irqbalance 为什么会覆盖你的配置</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B5%8B%E8%AF%95%E6%9E%B6%E6%9E%84%EF%BC%9APython-%E7%BC%96%E6%8E%92%EF%BC%8CShell-%E6%89%A7%E8%A1%8C"><span class="toc-text">测试架构：Python 编排，Shell 执行</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E4%B8%AA%E8%84%9A%E6%9C%AC%EF%BC%8C%E5%8F%AA%E6%94%B9%E4%B8%80%E4%B8%AA%E5%9B%A0%E7%B4%A0"><span class="toc-text">三个脚本，只改一个因素</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%84%9A%E6%9C%AC-A%EF%BC%9A%E5%81%9C%E6%8E%89-irqbalance"><span class="toc-text">脚本 A：停掉 irqbalance</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%84%9A%E6%9C%AC-B%EF%BC%9Aban-%E6%8E%89-CPU"><span class="toc-text">脚本 B：ban 掉 CPU</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%84%9A%E6%9C%AC-C%EF%BC%9Aban-%E6%8E%89-IRQ"><span class="toc-text">脚本 C：ban 掉 IRQ</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E4%B8%AA%E8%84%9A%E6%9C%AC%E6%94%BE%E5%9C%A8%E4%B8%80%E8%B5%B7%E7%9C%8B"><span class="toc-text">三个脚本放在一起看</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%BF%99%E5%A5%97%E6%B5%8B%E8%AF%95%E6%89%8B%E6%B3%95%E5%80%BC%E5%BE%97%E5%A4%8D%E7%94%A8"><span class="toc-text">这套测试手法值得复用</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%87%A0%E4%B8%AA%E5%B1%80%E9%99%90%EF%BC%8C%E5%88%AB%E6%8A%8A%E9%80%9A%E8%BF%87%E5%BD%93%E6%88%90%E7%BB%93%E8%AE%BA"><span class="toc-text">几个局限，别把通过当成结论</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%93%E8%AE%BA"><span class="toc-text">结论</span></a></li></ol>
+    </div>
+</div>
+
+    <div class="post-content ">
+        <p>在多核系统里，手动把中断绑到某个核，看起来只是一行 <code>echo</code>。但配置写进去之后，它会不会被内核重新分配、被 irqbalance 搬走，是另一回事。今天绑好了，明天跑一轮压测又散了，这种问题很难靠”看一眼”发现。</p>
+<span id="more"></span>
+
+<p>这篇文章讲的三个测试，测的不是”中断有没有被均衡”，而是<strong>你设置的绑核配置会不会被偷偷改掉</strong>。手法是控制变量加前后差分。</p>
+<h2 id="为什么中断要分核"><a href="#为什么中断要分核" class="headerlink" title="为什么中断要分核"></a>为什么中断要分核</h2><p>多核 CPU 里，每个核都能独立执行指令流。但硬件中断默认往往集中落在 CPU0，于是 0 号核既要处理中断，又要跑调度和业务线程，容易成为瓶颈。</p>
+<p>中断处理会打断当前正在运行的线程。被打断的核需要保存现场，处理完再恢复；如果中断还触发了大量下半部工作，这个核上的线程就会明显变慢。反过来，如果把网卡中断固定到某个核，同时把收包线程也绑到同一个核，线程和中断共享缓存，命中率更高，延迟也更稳定。</p>
+<p>所以中断绑核通常有三个目标：降低延迟和抖动、提高缓存命中率、把中断密集的核与关键业务核隔离开。</p>
+<p>这里有个常见误区：绑核不是越多越好，也不是把所有中断摊到所有核上就最好。对确定性要求高的场景，静态绑核往往优于自动均衡。</p>
+<h2 id="先把-IRQ-和亲和性搞清楚"><a href="#先把-IRQ-和亲和性搞清楚" class="headerlink" title="先把 IRQ 和亲和性搞清楚"></a>先把 IRQ 和亲和性搞清楚</h2><p>中断是硬件打断 CPU 当前执行流的一个事件，这个事件的编号就是 IRQ 号。中断不属于任何一个用户进程，它打断的是”当前正在跑的那个线程”，所以中断落在哪个核，会直接影响那个核上线程的性能。</p>
+<p>中断处理通常拆成两段：上半部只做最紧急的硬件操作，要求快、不能睡眠；下半部用 softirq、tasklet 或 workqueue 做耗时收尾。网卡收包这类高负载场景，下半部开销很大，很多”中断把 CPU 打满”的问题，实际是软中断在某一两个核上堆积。</p>
+<p>每个中断源在内核里有一个编号，<code>/proc/interrupts</code> 能看到每个 IRQ 在各 CPU 上的触发计数：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">CPU0       CPU1       CPU2       CPU3</span><br><span class="line"> 24:    1234567          0          0          0   GICv3  27 Level   eth0</span><br></pre></td></tr></table></figure>
+
+<p>如果某个 IRQ 的计数全挤在 CPU0，而 CPU1 到 CPU3 是 0，说明这个中断没有做亲和性分配。这个文件也是验证”中断到底落在哪个核”的直接证据。</p>
+<p>这里最容易混的是一对概念：</p>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>中断亲和性</th>
+<th>进程 &#x2F; 线程亲和性</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>管什么</td>
+<td>中断由哪个 CPU 处理</td>
+<td>线程能在哪些 CPU 上被调度</td>
+</tr>
+<tr>
+<td>设置接口</td>
+<td><code>/proc/irq/&lt;IRQ&gt;/smp_affinity</code></td>
+<td><code>sched_setaffinity()</code>、<code>taskset</code></td>
+</tr>
+<tr>
+<td>生效对象</td>
+<td>内核中断处理</td>
+<td>用户态线程或内核线程</td>
+</tr>
+</tbody></table>
+<p>测试脚本操作的全是 <code>/proc/irq/N/smp_affinity</code>，和进程绑核不是一回事。</p>
+<p><code>smp_affinity</code> 的内容是一个十六进制位图，第 i 位为 1 表示允许 CPU i 处理这个中断，CPU 编号从 0 开始：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">0x1 = 0001b = 只允许 CPU0</span><br><span class="line">0x2 = 0010b = 只允许 CPU1</span><br><span class="line">0x8 = 1000b = 只允许 CPU3</span><br></pre></td></tr></table></figure>
+
+<p>所以脚本里的掩码 <code>8</code> 对应 CPU3，不是 CPU4。读代码时以位图为准，不要被注释里的笔误带跑。</p>
+<h2 id="irqbalance-为什么会覆盖你的配置"><a href="#irqbalance-为什么会覆盖你的配置" class="headerlink" title="irqbalance 为什么会覆盖你的配置"></a>irqbalance 为什么会覆盖你的配置</h2><p>irqbalance 是一个运行在用户态的守护进程。它周期性读取 <code>/proc/interrupts</code>，统计每个 IRQ 在各核上的触发次数，判断哪些核负载高、哪些核空闲，然后改写 <code>/proc/irq/N/smp_affinity</code>，把中断搬到更空闲的核。</p>
+<p>它的目标是整体吞吐和负载均衡，对普通服务器是好事。但在实时性或确定性要求高的场景里，它会周期性搬移中断，带来不可预测的抖动，你精心做的绑核优化也会被覆盖。</p>
+<p>它自己没有特权直接操作硬件，改变中断路由的唯一手段，就是写 <code>/proc/irq/N/smp_affinity</code> 这个内核接口。所以测试只要控制住这个进程，就能控制中断配置是否会被改。</p>
+<p>常见的两种约束方式：</p>
+<ul>
+<li>停掉服务：<code>systemctl stop irqbalanced</code>，再用 <code>killall</code> 兜底。</li>
+<li>用 ban 机制给它画圈：<code>IRQBALANCE_BANNED_CPUS=7</code> 禁止使用某些 CPU（<code>7 = 0111b</code>，即 CPU0、CPU1、CPU2）；<code>--banirq=&lt;IRQ&gt;</code> 禁止管理指定中断号。</li>
+</ul>
+<h2 id="测试架构：Python-编排，Shell-执行"><a href="#测试架构：Python-编排，Shell-执行" class="headerlink" title="测试架构：Python 编排，Shell 执行"></a>测试架构：Python 编排，Shell 执行</h2><p>Python 文件本身几乎没有测试逻辑，它只做搬运和翻译：把脚本拷到设备上、加执行权限、通过 SSH 执行、把日志拉回来，最后查找 <code>&gt;&gt;Test: Passed&lt;&lt;</code> 这个字符串。</p>
+<p>真正的测试逻辑全在 Shell 里。原因很实际：被测设备是精简的嵌入式系统，通常没有完整的 Python 和 pytest；Shell 能直接操作 <code>/proc</code>、<code>systemctl</code>、<code>stress-ng</code>；脚本还可以拷到设备上手工复跑，定位问题方便。</p>
+<p>Python 侧还会先执行一次 <code>ifconfig</code>，把网络接口信息打进日志。这是”失败时保留现场”的诊断习惯。</p>
+<h2 id="三个脚本，只改一个因素"><a href="#三个脚本，只改一个因素" class="headerlink" title="三个脚本，只改一个因素"></a>三个脚本，只改一个因素</h2><h3 id="脚本-A：停掉-irqbalance"><a href="#脚本-A：停掉-irqbalance" class="headerlink" title="脚本 A：停掉 irqbalance"></a>脚本 A：停掉 irqbalance</h3><p>目的是排除 irqbalance 的干扰，验证<strong>内核本身会不会尊重用户写入的中断亲和性配置</strong>。</p>
+<p>步骤是：先 <code>systemctl stop irqbalanced</code>，再 <code>killall</code> 兜底；挑一组 IRQ，把 <code>smp_affinity</code> 写成 <code>8</code>，也就是 CPU3；逐个读回配置，存一份 before 快照；用 <code>stress-ng --timeout 10s --class interrupt</code> 制造中断负载；再读一遍，存 after 快照；最后 <code>diff</code> 两份快照。</p>
+<p><code>stress-ng</code> 的作用是外部激励。没有中断负载，系统可能什么都不做，测试就会”因为没事发生所以通过”。加上负载，才能逼出内核或守护进程的再平衡行为。</p>
+<h3 id="脚本-B：ban-掉-CPU"><a href="#脚本-B：ban-掉-CPU" class="headerlink" title="脚本 B：ban 掉 CPU"></a>脚本 B：ban 掉 CPU</h3><p>目的是让 irqbalance 保持运行，但禁止它使用 CPU0 到 CPU2，验证 ban CPU 机制是否真的让它不去覆盖手动绑到 CPU3 的 IRQ。</p>
+<p>关键顺序是：先停掉已经在跑的 irqbalance，再 <code>export IRQBALANCE_BANNED_CPUS=7</code>，然后启动新的 irqbalance 进程。因为 irqbalance 只在进程启动时读取环境变量，如果它已经在跑，改环境变量没有任何作用。</p>
+<p>后面的流程和脚本 A 一样：绑核、记录 before、加负载、记录 after、diff。如果 ban 生效，irqbalance 不会把这些 IRQ 移到被 ban 的核，也不会覆盖用户配置，前后一致就通过。</p>
+<h3 id="脚本-C：ban-掉-IRQ"><a href="#脚本-C：ban-掉-IRQ" class="headerlink" title="脚本 C：ban 掉 IRQ"></a>脚本 C：ban 掉 IRQ</h3><p>目的是让 irqbalance 保持运行，但用 <code>--banirq</code> 把这些 IRQ 全部拉黑，验证按 IRQ 维度的 ban 是否生效。</p>
+<p>脚本会动态拼接参数，最终得到一串类似 <code>--banirq=1 --banirq=3 --banirq=4 ...</code> 的启动参数。判定方式同样是手动绑核、记录前后、diff。</p>
+<p>它和脚本 B 的区别在于：B 是按 CPU ban，这些核你别用，但在允许的核之间仍可能搬移；C 是按 IRQ ban，这个中断你完全别管，应该原样保留用户设置的 affinity。</p>
+<h2 id="三个脚本放在一起看"><a href="#三个脚本放在一起看" class="headerlink" title="三个脚本放在一起看"></a>三个脚本放在一起看</h2><table>
+<thead>
+<tr>
+<th>维度</th>
+<th>A：停掉 irqbalance</th>
+<th>B：ban CPU</th>
+<th>C：ban IRQ</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>irqbalance 状态</td>
+<td>停止</td>
+<td>运行</td>
+<td>运行</td>
+</tr>
+<tr>
+<td>约束方式</td>
+<td>无，进程不存在</td>
+<td><code>IRQBALANCE_BANNED_CPUS=7</code></td>
+<td><code>--banirq=&lt;IRQ&gt;</code></td>
+</tr>
+<tr>
+<td>目标 CPU</td>
+<td>CPU3（0x8）</td>
+<td>CPU3（0x8）</td>
+<td>CPU3（0x8）</td>
+</tr>
+<tr>
+<td>验证的机制</td>
+<td>内核是否保持配置</td>
+<td>ban CPU 是否生效</td>
+<td>ban IRQ 是否生效</td>
+</tr>
+<tr>
+<td>是否有负载刺激</td>
+<td>有</td>
+<td>有</td>
+<td>无，被注释掉了</td>
+</tr>
+<tr>
+<td>主要风险</td>
+<td>停止异步导致竞态</td>
+<td>环境变量残留</td>
+<td>无负载导致假通过</td>
+</tr>
+</tbody></table>
+<p>三个脚本的共同点是：都不关心 <code>smp_affinity</code> 的具体值，只关心<strong>刺激前后是否一致</strong>。</p>
+<h2 id="这套测试手法值得复用"><a href="#这套测试手法值得复用" class="headerlink" title="这套测试手法值得复用"></a>这套测试手法值得复用</h2><ul>
+<li><strong>前后差分 &#x2F; 不变量断言</strong>：先记录 baseline，施加刺激，再测量，最后 diff。不直接断言”值必须等于 8”，避免内核输出格式差异造成误判。</li>
+<li><strong>控制变量</strong>：三个用例只改变一个因素——有无 irqbalance、ban CPU、ban IRQ，其余步骤完全一致。这样才能把”配置被改”归因到被考察的那个因素上。</li>
+<li><strong>隔离干扰源</strong>：用 <code>systemctl stop</code> 加 <code>killall</code> 双保险，确保测的是内核行为，而不是”守护进程恰好没动”。</li>
+<li><strong>外部负载注入</strong>：主动制造中断活动，避免系统”无事可做”导致假通过。</li>
+<li><strong>环境隔离</strong>：<code>unset</code> 掉上个用例留下的环境变量，防止同一个 SSH shell 里跨用例污染。</li>
+<li><strong>约定式断言</strong>：脚本成功时打印固定字符串，Python 侧只做匹配，判定职责下沉到脚本。</li>
+</ul>
+<h2 id="几个局限，别把通过当成结论"><a href="#几个局限，别把通过当成结论" class="headerlink" title="几个局限，别把通过当成结论"></a>几个局限，别把通过当成结论</h2><p>脚本 A 只证明了”配置值没被改写”，没有证明”中断真的只在 CPU3 上处理”。要证明后者，需要读 <code>/proc/interrupts</code> 的 per-CPU 计数，这个脚本没做。</p>
+<p>IRQ 号是硬编码的，换硬件或内核版本可能不存在，写入失败也没有检查；irqbalance 的停止是异步的，脚本没有等待或轮询，慢机器上可能存在时序竞态；<code>stress-ng --all 0</code> 的语义依赖版本，需要在实际系统上确认。</p>
+<p>脚本 B 里有一个从脚本 C 复制过来、没清理干净的空变量，本场景真正生效的是 <code>IRQBALANCE_BANNED_CPUS</code>；还有一个 if&#x2F;else 两个分支内容完全一样的判断，原本想按平台区分 IRQ 列表，最后没写完。这些不影响功能，但读代码时要知道。</p>
+<p>脚本 C 的中断压力那行被注释掉了，irqbalance 可能因为”无事可做”而本来就不改配置，测试强度弱于 A、B，存在假通过的可能。这一条最值得警惕：<strong>没有刺激的通过，含金量要打折</strong>。</p>
+<h2 id="结论"><a href="#结论" class="headerlink" title="结论"></a>结论</h2><p>这三个脚本测的不是”中断有没有均衡”，而是你手动设置的绑核配置会不会被内核或 irqbalance 偷偷改掉。手法可以概括成一句话：停掉或约束干扰源，手动绑核，加负载，记录前后快照，用 diff 判断配置是否仍然不变。</p>
+<p>这套方法不只适用于中断。任何”配置写进去之后会不会被系统改掉”的问题，都可以用同样的控制变量加前后差分来验证。</p>
+
+        
+        <br />
+        
+    </div>
+</div>
+
+    </div>
+</div>
+
+<footer class="footer">
+    <ul class="list-inline text-center">
+        
+
+        
+
+        
+
+        
+
+        
+
+    </ul>
+
+    
+
+    <div class="footer-bottom">
+        <span class="footer-stats">
+            <span class="footer-stat" title="总访问量">
+                <span class="footer-stat-value" id="busuanzi_value_site_pv"></span>
+                <span class="footer-stat-label">次访问</span>
+            </span>
+            <span class="footer-stat-divider"></span>
+            <span class="footer-stat" title="访客数">
+                <span class="footer-stat-value" id="busuanzi_value_site_uv"></span>
+                <span class="footer-stat-label">位访客</span>
+            </span>
+        </span>
+        <span class="footer-copyright">
+            由 <a target="_blank" rel="noopener" href="https://hexo.io/">Hexo</a> 强力驱动 · 主题 <a target="_blank" rel="noopener" href="https://github.com/wu3227834/hexo-theme-aerlume">Aerlume</a>
+        </span>
+    </div>
+</footer>
+
+
+
+<script>
+    // We expose some of the variables needed by the front end
+    window.hexo_search_path = "search.json"
+    window.hexo_root = "/"
+    window.isPost = true
+</script>
+
+<script src="/js/index.js"></script>
+
+
+<!-- 不蒜子统计 - 异步加载 -->
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+
+<!-- 代码复制 / 查看源码 - 按需延迟加载（自包含，无外部依赖） -->
+<script>
+(function() {
+    function loadClipboard() {
+        if (document.querySelector('.highlight')) {
+            var s = document.createElement('script');
+            s.src = '/js/clipboard.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadClipboard);
+    } else {
+        loadClipboard();
+    }
+})();
+</script>
+
+<!-- 图片灯箱 - 按需加载 -->
+
+<script>
+(function() {
+    function loadLightbox() {
+        var container = document.querySelector('.post-content') || document.querySelector('.index-middle');
+        if (container && container.querySelector('img')) {
+            var s = document.createElement('script');
+            s.src = '/js/lightbox.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadLightbox);
+    } else {
+        loadLightbox();
+    }
+})();
+</script>
+
+
+<!-- 评论系统 - giscus -->
+
+
+</body>
+</html>

@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang=zh-CN>
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- SEO：canonical 防重复内容 -->
+    <link rel="canonical" href="http://dax-7.github.io/2026/12/06/new-hardware-old-os-boot-troubleshooting/">
+
+    <!-- SEO：聚合页 noindex,follow 避免稀释主文章权重 -->
+    
+
+    <!-- SEO：description / keywords -->
+    <meta name="description" content="新硬件配旧安装镜像，黑屏往往不是某一个 bug，而是启动链上几段问题的叠加。这篇按固件、内核与显示、initramfs 与根分区三段拆开，再补上进系统后的网络残留，给一张现象到操作的排查表。">
+    <meta name="keywords" content="Embedded Linux, Edge AI, C++, Linux，Jetson, NXP">
+
+    <!-- SEO：Open Graph -->
+    <meta property="og:title" content="新硬件装旧系统：Secure Boot、nomodeset 与 initramfs 的三段排查 | Dax&amp;#39;s Tech Blog">
+    <meta property="og:description" content="新硬件配旧安装镜像，黑屏往往不是某一个 bug，而是启动链上几段问题的叠加。这篇按固件、内核与显示、initramfs 与根分区三段拆开，再补上进系统后的网络残留，给一张现象到操作的排查表。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="http://dax-7.github.io/2026/12/06/new-hardware-old-os-boot-troubleshooting/">
+    <meta property="og:site_name" content="Dax&#39;s Tech Blog">
+    <meta property="og:locale" content="zh_CN">
+    
+    <meta property="article:author" content="Dax">
+    <meta property="article:published_time" content="2026-12-06T03:30:00.000Z">
+    
+    
+
+    <!-- SEO：Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="新硬件装旧系统：Secure Boot、nomodeset 与 initramfs 的三段排查 | Dax&amp;#39;s Tech Blog">
+    <meta name="twitter:description" content="新硬件配旧安装镜像，黑屏往往不是某一个 bug，而是启动链上几段问题的叠加。这篇按固件、内核与显示、initramfs 与根分区三段拆开，再补上进系统后的网络残留，给一张现象到操作的排查表。">
+
+    <!-- RSS 订阅 -->
+    <link rel="alternate" type="application/rss+xml" title="Dax&#39;s Tech Blog" href="/atom.xml">
+
+    <!-- 分页 prev/next 信号 -->
+    
+    <link rel="prev" href="http://dax-7.github.io/">
+    
+    
+    <link rel="next" href="http://dax-7.github.io/">
+    
+
+    <link rel="shortcut icon" href="/img/favicon.ico">
+
+    <title>新硬件装旧系统：Secure Boot、nomodeset 与 initramfs 的三段排查 | Dax&#39;s Tech Blog</title>
+
+    <!-- JSON-LD 结构化数据 -->
+    
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "http://dax-7.github.io/2026/12/06/new-hardware-old-os-boot-troubleshooting/"
+      },
+      "headline": "新硬件装旧系统：Secure Boot、nomodeset 与 initramfs 的三段排查",
+      "description": "新硬件配旧安装镜像，黑屏往往不是某一个 bug，而是启动链上几段问题的叠加。这篇按固件、内核与显示、initramfs 与根分区三段拆开，再补上进系统后的网络残留，给一张现象到操作的排查表。",
+      "author": {
+        "@type": "Person",
+        "name": "Dax"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Dax&#39;s Tech Blog"
+      },
+      "datePublished": "2026-12-06T03:30:00.000Z"
+    }
+    </script>
+    
+
+    <!-- 资源提示：提前建立连接 -->
+    <link rel="preconnect" href="https://at.alicdn.com" crossorigin>
+    <link rel="dns-prefetch" href="//busuanzi.ibruce.info">
+
+    <!-- 关键 CSS：主样式同步加载 -->
+    
+<link rel="stylesheet" href="/css/aerlume.css">
+
+
+    <style>@font-face{font-family:'Aerlume Local';src:url('/fonts/TsangerYuYangT_W03_W03.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}:root{--aerlume-local-font:'Aerlume Local'}</style>
+
+    <!-- iconfont 异步加载 -->
+    <link rel="preload" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css"></noscript>
+
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+<body>
+
+<div class="site-nav-toggle" id="site-nav-toggle">
+    <button type="button" aria-controls="nav-content" aria-expanded="false" aria-label="打开站点导航">
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+    </button>
+</div>
+
+<div class="index-about">
+    <i> 随便记记 </i>
+</div>
+
+<div class="index-about-mobile">
+    <i>随便记记</i>
+</div>
+
+<div class="index-container">
+    
+    <div class="index-left is-collapsed">
+        <div class="nav is-collapsed" id="nav">
+    <button class="nav-toggle-btn" id="nav-toggle-btn" title="展开导航">
+        <svg class="nav-toggle-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+        <svg class="nav-toggle-icon-collapse" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <line x1="8" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="18" x2="20" y2="18"></line>
+        </svg>
+    </button>
+    <div class="avatar-name">
+        
+        <div class="avatar radius">
+            <img src="/img/makima_head.png" />
+        </div>
+        
+        <div class="name">
+            <i>Dax</i>
+        </div>
+    </div>
+    <div class="contents" id="nav-content" aria-label="站点导航">
+        <ul>
+            <li >
+                <a href="/">
+                    <i class="iconfont icon-shouye1"></i>
+                    <span>主页</span>
+                </a>
+            </li>
+            <li >
+                <a href="/tags">
+                    <i class="iconfont icon-biaoqian1"></i>
+                    <span>标签</span>
+                </a>
+            </li>
+            <li >
+                <a href="/archives">
+                    <i class="iconfont icon-guidang2"></i>
+                    <span>存档</span>
+                </a>
+            </li>
+            <li >
+                <a href="/about/">
+                    <i class="iconfont icon-guanyu2"></i>
+                    <span>关于</span>
+                </a>
+            </li>
+            
+            <li>
+                <button id="search" type="button" aria-label="搜索文章" aria-haspopup="dialog">
+                    <i class="iconfont icon-sousuo1"></i>
+                    <span>搜索</span>
+                </button>
+            </li>
+            
+        </ul>
+    </div>
+    
+        <div id="toc" class="toc-article">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+    </div>
+    <div id="" class="">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AC%AC%E4%B8%80%E6%AE%B5%EF%BC%9A%E5%9B%BA%E4%BB%B6%E4%B8%8E-Secure-Boot"><span class="toc-text">第一段：固件与 Secure Boot</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AC%AC%E4%BA%8C%E6%AE%B5%EF%BC%9A%E5%86%85%E6%A0%B8%E4%B8%8E%E6%98%BE%E7%A4%BA"><span class="toc-text">第二段：内核与显示</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AC%AC%E4%B8%89%E6%AE%B5%EF%BC%9Ainitramfs-%E4%B8%8E%E6%A0%B9%E5%88%86%E5%8C%BA"><span class="toc-text">第三段：initramfs 与根分区</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AC%AC%E5%9B%9B%E6%AE%B5%EF%BC%9A%E8%BF%9B%E7%B3%BB%E7%BB%9F%E5%90%8E%E7%9A%84%E7%BD%91%E7%BB%9C%E6%AE%8B%E7%95%99"><span class="toc-text">第四段：进系统后的网络残留</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E5%BC%A0%E7%8E%B0%E8%B1%A1%E5%88%B0%E6%93%8D%E4%BD%9C%E7%9A%84%E6%8E%92%E6%9F%A5%E8%A1%A8"><span class="toc-text">一张现象到操作的排查表</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%96%B9%E6%B3%95%E4%B8%8A%E7%9A%84%E5%87%A0%E6%9D%A1"><span class="toc-text">方法上的几条</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%93%E8%AE%BA%E4%B8%8E%E5%8F%AF%E5%A4%8D%E7%94%A8%E8%A6%81%E7%82%B9"><span class="toc-text">结论与可复用要点</span></a></li></ol>
+    </div>
+</div>
+
+    
+</div>
+
+
+<div class="search-field" id="search-field" role="dialog" aria-modal="true" aria-label="搜索文章">
+    <div class="search-bg" id="search-bg"></div>
+    <div class="search-container">
+        <div class="search-input">
+            <button id="esc-search" type="button" aria-label="关闭搜索"><i class="icon-fanhui iconfont"></i></button>
+            <input id="search-input" type="search" placeholder="输入关键词，按 Enter 搜索" autocomplete="off"/>
+            <button id="begin-search" type="button">搜索</button>
+        </div>
+        <div class="search-result-container" id="search-result-container">
+
+        </div>
+    </div>
+</div>
+
+    </div>
+    
+    <div class="index-middle">
+        <!-- Main Content -->
+        <div class="post-container">
+    <div class="post-title">
+        新硬件装旧系统：Secure Boot、nomodeset 与 initramfs 的三段排查
+    </div>
+
+<div class="post-meta">
+        <!-- <span class="attr">发布于：<span>2026-12-06 11:30:00</span></span> -->
+        <span class="attr">发布于：<span>2026-12-06</span></span>
+        
+        <span class="attr">标签：/
+        
+        <a class="tag" href="/tags/#Linux" title="Linux">Linux</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#排查" title="排查">排查</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#启动" title="启动">启动</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#Secure Boot" title="Secure Boot">Secure Boot</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#initramfs" title="initramfs">initramfs</a>
+        <span>/</span>
+        
+        
+        </span>
+        <span class="attr">访问：<span id="busuanzi_value_page_pv"></span>
+</span>
+</span>
+    </div>
+    <div id="toc-mobile" class="toc-article toc-mobile">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+        <button type="button" class="toc-mobile-toggle" aria-expanded="false" aria-controls="toc-mobile-list">展开</button>
+        
+    </div>
+    <div id="toc-mobile-list" class="toc-mobile-list">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AC%AC%E4%B8%80%E6%AE%B5%EF%BC%9A%E5%9B%BA%E4%BB%B6%E4%B8%8E-Secure-Boot"><span class="toc-text">第一段：固件与 Secure Boot</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AC%AC%E4%BA%8C%E6%AE%B5%EF%BC%9A%E5%86%85%E6%A0%B8%E4%B8%8E%E6%98%BE%E7%A4%BA"><span class="toc-text">第二段：内核与显示</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AC%AC%E4%B8%89%E6%AE%B5%EF%BC%9Ainitramfs-%E4%B8%8E%E6%A0%B9%E5%88%86%E5%8C%BA"><span class="toc-text">第三段：initramfs 与根分区</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AC%AC%E5%9B%9B%E6%AE%B5%EF%BC%9A%E8%BF%9B%E7%B3%BB%E7%BB%9F%E5%90%8E%E7%9A%84%E7%BD%91%E7%BB%9C%E6%AE%8B%E7%95%99"><span class="toc-text">第四段：进系统后的网络残留</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E5%BC%A0%E7%8E%B0%E8%B1%A1%E5%88%B0%E6%93%8D%E4%BD%9C%E7%9A%84%E6%8E%92%E6%9F%A5%E8%A1%A8"><span class="toc-text">一张现象到操作的排查表</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%96%B9%E6%B3%95%E4%B8%8A%E7%9A%84%E5%87%A0%E6%9D%A1"><span class="toc-text">方法上的几条</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%93%E8%AE%BA%E4%B8%8E%E5%8F%AF%E5%A4%8D%E7%94%A8%E8%A6%81%E7%82%B9"><span class="toc-text">结论与可复用要点</span></a></li></ol>
+    </div>
+</div>
+
+    <div class="post-content ">
+        <p>新硬件配旧安装镜像，最容易出现的一种情况是：U 盘插上去，选完启动项就黑屏；好不容易装完，重启又黑屏。看起来是同一个问题，实际上可能分布在启动链的好几段里。</p>
+<span id="more"></span>
+
+<p>启动链可以粗略分成：固件 → bootloader → 内核 → initramfs → 根文件系统 → 用户态。黑屏发生在哪一段，决定了你该改 BIOS、改 GRUB 参数，还是去查硬盘。下面按段拆。</p>
+<h2 id="第一段：固件与-Secure-Boot"><a href="#第一段：固件与-Secure-Boot" class="headerlink" title="第一段：固件与 Secure Boot"></a>第一段：固件与 Secure Boot</h2><p>关闭 Secure Boot、把 U 盘设为第一启动项之后，从 U 盘启动仍可能失败。原因是 Secure Boot 会校验引导程序的签名，未通过认证的 U 盘引导会被直接拒绝。</p>
+<p>处理不复杂：在 BIOS 里把 Secure Boot 设为 Disabled，同时建议关掉 Fast Boot，避免它跳过 USB 初始化。很多人只关了 Secure Boot，忘了 Fast Boot，结果还是进不去安装界面。</p>
+<p>Secure Boot 的校验是一条链：固件验 bootloader，bootloader 验内核，内核验驱动模块。U 盘安装镜像里的引导程序如果没有被当前固件的信任库签名，链在第一步就断了。关掉它只是让安装能继续，装完系统后是否重新开启，要另做评估。</p>
+<p>这一段的典型现象是：选完 U 盘，屏幕一闪又回到 BIOS，或者根本没有出现安装菜单。看到这种，先回固件设置，不要怀疑镜像。</p>
+<h2 id="第二段：内核与显示"><a href="#第二段：内核与显示" class="headerlink" title="第二段：内核与显示"></a>第二段：内核与显示</h2><p>进入 GRUB 菜单后选择第一项，直接黑屏、没有任何输出。这通常是安装内核尝试初始化新硬件时驱动加载失败，显示输出中断。</p>
+<p>处理办法是在 GRUB 里临时加参数：</p>
+<ol>
+<li>在 GRUB 菜单选中该项，按 <code>e</code> 进入编辑模式；</li>
+<li>找到 <code>linux</code> 开头的那一行，在行尾 <code>---</code> <strong>之前</strong>加入 <code>nomodeset</code>；</li>
+<li>按 <code>F10</code> 启动。</li>
+</ol>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">quiet splash nomodeset ---</span><br></pre></td></tr></table></figure>
+
+<p><code>nomodeset</code> 必须写在 <code>---</code> 前。<code>---</code> 之后的参数传给 init 系统，只有之前的参数才会被内核识别。写错位置，等于没加。</p>
+<p>它的作用是告诉内核先别加载 KMS 显示驱动，改用简单的帧缓冲输出。这样虽然分辨率低、没有硬件加速，但至少能把系统跑起来，让你有机会装驱动、升内核。</p>
+<p>系统装完、拔 U 盘重启，还是可能黑屏。原因和安装阶段一样：系统默认不带 <code>nomodeset</code>，再次尝试加载显卡驱动时卡死。这时候要在开机时点按 <code>Esc</code> 唤出 GRUB 菜单，再按 <code>e</code> 加参数。</p>
+<p><code>Esc</code> 要控制次数。点少了进不去 GRUB，点多了会跳过菜单、直接掉进 <code>grub&gt;</code> 命令行模式。多试几次找到节奏就行。</p>
+<p>进入系统后，把参数永久写进配置：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">sudo</span> sed -i <span class="string">&#x27;s/GRUB_CMDLINE_LINUX_DEFAULT=&quot;.*&quot;/GRUB_CMDLINE_LINUX_DEFAULT=&quot;quiet splash nomodeset&quot;/&#x27;</span> /etc/default/grub</span><br><span class="line"><span class="built_in">sudo</span> update-grub</span><br></pre></td></tr></table></figure>
+
+<p>然后再更新固件和 CPU 微码，改善显卡、网卡的兼容性。不要急着删 <code>nomodeset</code>：即使后续升级了内核，也建议先保留，重启验证不黑屏后再考虑移除。</p>
+<h2 id="第三段：initramfs-与根分区"><a href="#第三段：initramfs-与根分区" class="headerlink" title="第三段：initramfs 与根分区"></a>第三段：initramfs 与根分区</h2><p>如果黑屏之后能看到 <code>(initramfs)</code> 提示符，或者出现类似下面的报错，那就不是显示问题了：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">ALERT! UUID=... does not exist. Dropping to a shell!</span><br></pre></td></tr></table></figure>
+
+<p>这说明内核已经起来，但找不到根分区。BIOS 里能看到硬盘，系统却挂不上，常见原因有几类：分区表或文件系统损坏、硬盘物理故障、根分区 UUID 变了、驱动没加载到。</p>
+<p>可以先试一些低成本操作：在 GRUB 里去掉 <code>quiet splash</code>，加 <code>rootdelay=30</code>，给硬盘多一点初始化时间；检查 BIOS 里硬盘和引导项是否都被识别。这个例子里，改 <code>rootdelay</code> 没有效果，依旧卡在找不到 UUID。</p>
+<p>如果手边有 Live 环境，可以先用 <code>blkid</code> 看分区的 UUID，和 GRUB 配置里的 <code>root=UUID=...</code> 对一遍。对不上是配置问题；对得上但读不出来，才更像硬盘或文件系统问题。</p>
+<p>下一步是交叉验证：把另一台正常机器的硬盘换到故障机上。如果能直接进系统，说明主板、内存、接口都正常，问题在原硬盘；如果换了还不行，再查主板和线缆。</p>
+<p>这个例子里，根因是原硬盘存在物理坏块或主控故障。因为硬盘有物理损伤，即使重装系统，引导文件或根分区数据写入时依然会损坏，重启后继续报 <code>UUID does not exist</code>。<strong>“重装无效”是一个很强的信号：问题可能根本不在系统。</strong> 最后换一块正常硬盘，通电即进系统。</p>
+<p>换盘之后还有一个收尾：新硬盘上的系统原本跑在旧硬件上，硬件代数不同，进系统后跑一次更新，让内核适配新硬件。</p>
+<h2 id="第四段：进系统后的网络残留"><a href="#第四段：进系统后的网络残留" class="headerlink" title="第四段：进系统后的网络残留"></a>第四段：进系统后的网络残留</h2><p>换盘能开机，不代表一切都好。这个例子里，网络出现了异常：Wi-Fi 图标带问号，能连上网络却无法上网，DNS 解析失败。</p>
+<p>原因是新硬件的网卡 MAC 地址变了，系统里还残留旧网卡的 udev 持久化规则，网络初始化时对不上。udev 的持久化规则会把网卡名称和 MAC 绑定在一起；换了硬盘、网卡顺序变了，旧规则就会把新网卡认成另一块设备。处理方式是清掉旧规则再重启：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">sudo</span> <span class="built_in">mv</span> /etc/udev/rules.d/70-persistent-net.rules /etc/udev/rules.d/70-persistent-net.rules.bak</span><br><span class="line"><span class="built_in">sudo</span> reboot</span><br></pre></td></tr></table></figure>
+
+<p>如果这个文件不存在，就去检查 <code>/etc/netplan/</code> 下的配置，看是不是还绑着旧网卡名。这一段属于用户态状态残留，不是内核问题，但它的症状很容易被误判成”网络驱动没装好”。</p>
+<h2 id="一张现象到操作的排查表"><a href="#一张现象到操作的排查表" class="headerlink" title="一张现象到操作的排查表"></a>一张现象到操作的排查表</h2><table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>现象</th>
+<th>关键操作</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>固件</td>
+<td>U 盘启动失败，回到 BIOS</td>
+<td>关闭 Secure Boot 和 Fast Boot</td>
+</tr>
+<tr>
+<td>安装</td>
+<td>选完启动项黑屏</td>
+<td>GRUB 按 <code>e</code>，在 <code>---</code> 前加 <code>nomodeset</code></td>
+</tr>
+<tr>
+<td>装完重启</td>
+<td>黑屏或卡在启动日志</td>
+<td>点按 <code>Esc</code> 进 GRUB，再加 <code>nomodeset</code></td>
+</tr>
+<tr>
+<td>initramfs</td>
+<td>提示 UUID 不存在，掉进 shell</td>
+<td>查硬盘、试 <code>rootdelay</code>、换盘交叉验证</td>
+</tr>
+<tr>
+<td>用户态</td>
+<td>换盘后网络异常、DNS 失败</td>
+<td>清旧 udev 规则，检查 netplan</td>
+</tr>
+</tbody></table>
+<h2 id="方法上的几条"><a href="#方法上的几条" class="headerlink" title="方法上的几条"></a>方法上的几条</h2><ul>
+<li><strong>按最后一行输出定位阶段。</strong> 还能看到 BIOS &#x3D; 固件段；看到 GRUB &#x3D; bootloader 段；看到内核日志 &#x3D; 内核段；看到 <code>(initramfs)</code> &#x3D; 根分区段；进了系统 &#x3D; 用户态段。不要所有黑屏都去改 <code>nomodeset</code>。</li>
+<li><strong>一次只改一个变量。</strong> 加 <code>nomodeset</code>、换 GRUB 参数、换硬盘，分开做，才能知道是哪一步起的作用。</li>
+<li><strong>“重装无效”优先怀疑硬件。</strong> 软件问题重装通常能覆盖，重装后症状一模一样，说明故障在更下层。</li>
+<li><strong>留好恢复路径。</strong> GRUB 编辑、Live U 盘、串口或外接显示，至少留一条能进系统的路，再去改配置。</li>
+<li><strong>不要过早删掉绕过参数。</strong> <code>nomodeset</code> 先留着，确认新内核和固件真的稳定了，再移除。</li>
+<li><strong>同一症状反复出现，先怀疑最下层。</strong> 换了参数、重装了系统都没用，就该去查硬盘、内存、供电，而不是继续在上层加参数。</li>
+</ul>
+<h2 id="结论与可复用要点"><a href="#结论与可复用要点" class="headerlink" title="结论与可复用要点"></a>结论与可复用要点</h2><p>新硬件装旧系统，问题往往不是”一个 bug”，而是启动链上几段兼容性问题的叠加。先按现象定位到段，再用最小改动逐段验证，比一上来就重装系统有效得多。</p>
+<p>固件、内核、根分区、用户态，这四段各自有各自的排查手段。把”黑屏”当成一个笼统现象，就会在错误的层反复试；把它拆成启动链上的检查点，答案会清楚很多。</p>
+
+        
+        <br />
+        
+    </div>
+</div>
+
+    </div>
+</div>
+
+<footer class="footer">
+    <ul class="list-inline text-center">
+        
+
+        
+
+        
+
+        
+
+        
+
+    </ul>
+
+    
+
+    <div class="footer-bottom">
+        <span class="footer-stats">
+            <span class="footer-stat" title="总访问量">
+                <span class="footer-stat-value" id="busuanzi_value_site_pv"></span>
+                <span class="footer-stat-label">次访问</span>
+            </span>
+            <span class="footer-stat-divider"></span>
+            <span class="footer-stat" title="访客数">
+                <span class="footer-stat-value" id="busuanzi_value_site_uv"></span>
+                <span class="footer-stat-label">位访客</span>
+            </span>
+        </span>
+        <span class="footer-copyright">
+            由 <a target="_blank" rel="noopener" href="https://hexo.io/">Hexo</a> 强力驱动 · 主题 <a target="_blank" rel="noopener" href="https://github.com/wu3227834/hexo-theme-aerlume">Aerlume</a>
+        </span>
+    </div>
+</footer>
+
+
+
+<script>
+    // We expose some of the variables needed by the front end
+    window.hexo_search_path = "search.json"
+    window.hexo_root = "/"
+    window.isPost = true
+</script>
+
+<script src="/js/index.js"></script>
+
+
+<!-- 不蒜子统计 - 异步加载 -->
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+
+<!-- 代码复制 / 查看源码 - 按需延迟加载（自包含，无外部依赖） -->
+<script>
+(function() {
+    function loadClipboard() {
+        if (document.querySelector('.highlight')) {
+            var s = document.createElement('script');
+            s.src = '/js/clipboard.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadClipboard);
+    } else {
+        loadClipboard();
+    }
+})();
+</script>
+
+<!-- 图片灯箱 - 按需加载 -->
+
+<script>
+(function() {
+    function loadLightbox() {
+        var container = document.querySelector('.post-content') || document.querySelector('.index-middle');
+        if (container && container.querySelector('img')) {
+            var s = document.createElement('script');
+            s.src = '/js/lightbox.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadLightbox);
+    } else {
+        loadLightbox();
+    }
+})();
+</script>
+
+
+<!-- 评论系统 - giscus -->
+
+
+</body>
+</html>

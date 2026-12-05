@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang=zh-CN>
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- SEO：canonical 防重复内容 -->
+    <link rel="canonical" href="http://dax-7.github.io/2026/12/06/vehicle-network-lin-can-ethernet/">
+
+    <!-- SEO：聚合页 noindex,follow 避免稀释主文章权重 -->
+    
+
+    <!-- SEO：description / keywords -->
+    <meta name="description" content="一辆车里同时有 LIN、CAN 和车载以太网，不是为了把技术栈堆全，而是单一网络无法同时满足成本、带宽、实时性和可靠性。这篇按场景拆开三种总线的分工，以及 UDP/TCP、网关在分层里的位置。">
+    <meta name="keywords" content="Embedded Linux, Edge AI, C++, Linux，Jetson, NXP">
+
+    <!-- SEO：Open Graph -->
+    <meta property="og:title" content="车载网络总览：LIN、CAN、以太网为什么必须共存 | Dax&amp;#39;s Tech Blog">
+    <meta property="og:description" content="一辆车里同时有 LIN、CAN 和车载以太网，不是为了把技术栈堆全，而是单一网络无法同时满足成本、带宽、实时性和可靠性。这篇按场景拆开三种总线的分工，以及 UDP/TCP、网关在分层里的位置。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="http://dax-7.github.io/2026/12/06/vehicle-network-lin-can-ethernet/">
+    <meta property="og:site_name" content="Dax&#39;s Tech Blog">
+    <meta property="og:locale" content="zh_CN">
+    
+    <meta property="article:author" content="Dax">
+    <meta property="article:published_time" content="2026-12-06T05:30:00.000Z">
+    
+    
+
+    <!-- SEO：Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="车载网络总览：LIN、CAN、以太网为什么必须共存 | Dax&amp;#39;s Tech Blog">
+    <meta name="twitter:description" content="一辆车里同时有 LIN、CAN 和车载以太网，不是为了把技术栈堆全，而是单一网络无法同时满足成本、带宽、实时性和可靠性。这篇按场景拆开三种总线的分工，以及 UDP/TCP、网关在分层里的位置。">
+
+    <!-- RSS 订阅 -->
+    <link rel="alternate" type="application/rss+xml" title="Dax&#39;s Tech Blog" href="/atom.xml">
+
+    <!-- 分页 prev/next 信号 -->
+    
+    
+    <link rel="next" href="http://dax-7.github.io/">
+    
+
+    <link rel="shortcut icon" href="/img/favicon.ico">
+
+    <title>车载网络总览：LIN、CAN、以太网为什么必须共存 | Dax&#39;s Tech Blog</title>
+
+    <!-- JSON-LD 结构化数据 -->
+    
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "http://dax-7.github.io/2026/12/06/vehicle-network-lin-can-ethernet/"
+      },
+      "headline": "车载网络总览：LIN、CAN、以太网为什么必须共存",
+      "description": "一辆车里同时有 LIN、CAN 和车载以太网，不是为了把技术栈堆全，而是单一网络无法同时满足成本、带宽、实时性和可靠性。这篇按场景拆开三种总线的分工，以及 UDP/TCP、网关在分层里的位置。",
+      "author": {
+        "@type": "Person",
+        "name": "Dax"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Dax&#39;s Tech Blog"
+      },
+      "datePublished": "2026-12-06T05:30:00.000Z"
+    }
+    </script>
+    
+
+    <!-- 资源提示：提前建立连接 -->
+    <link rel="preconnect" href="https://at.alicdn.com" crossorigin>
+    <link rel="dns-prefetch" href="//busuanzi.ibruce.info">
+
+    <!-- 关键 CSS：主样式同步加载 -->
+    
+<link rel="stylesheet" href="/css/aerlume.css">
+
+
+    <style>@font-face{font-family:'Aerlume Local';src:url('/fonts/TsangerYuYangT_W03_W03.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}:root{--aerlume-local-font:'Aerlume Local'}</style>
+
+    <!-- iconfont 异步加载 -->
+    <link rel="preload" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css"></noscript>
+
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+<body>
+
+<div class="site-nav-toggle" id="site-nav-toggle">
+    <button type="button" aria-controls="nav-content" aria-expanded="false" aria-label="打开站点导航">
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+    </button>
+</div>
+
+<div class="index-about">
+    <i> 随便记记 </i>
+</div>
+
+<div class="index-about-mobile">
+    <i>随便记记</i>
+</div>
+
+<div class="index-container">
+    
+    <div class="index-left is-collapsed">
+        <div class="nav is-collapsed" id="nav">
+    <button class="nav-toggle-btn" id="nav-toggle-btn" title="展开导航">
+        <svg class="nav-toggle-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+        <svg class="nav-toggle-icon-collapse" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <line x1="8" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="18" x2="20" y2="18"></line>
+        </svg>
+    </button>
+    <div class="avatar-name">
+        
+        <div class="avatar radius">
+            <img src="/img/makima_head.png" />
+        </div>
+        
+        <div class="name">
+            <i>Dax</i>
+        </div>
+    </div>
+    <div class="contents" id="nav-content" aria-label="站点导航">
+        <ul>
+            <li >
+                <a href="/">
+                    <i class="iconfont icon-shouye1"></i>
+                    <span>主页</span>
+                </a>
+            </li>
+            <li >
+                <a href="/tags">
+                    <i class="iconfont icon-biaoqian1"></i>
+                    <span>标签</span>
+                </a>
+            </li>
+            <li >
+                <a href="/archives">
+                    <i class="iconfont icon-guidang2"></i>
+                    <span>存档</span>
+                </a>
+            </li>
+            <li >
+                <a href="/about/">
+                    <i class="iconfont icon-guanyu2"></i>
+                    <span>关于</span>
+                </a>
+            </li>
+            
+            <li>
+                <button id="search" type="button" aria-label="搜索文章" aria-haspopup="dialog">
+                    <i class="iconfont icon-sousuo1"></i>
+                    <span>搜索</span>
+                </button>
+            </li>
+            
+        </ul>
+    </div>
+    
+        <div id="toc" class="toc-article">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+    </div>
+    <div id="" class="">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E7%A7%8D%E7%BD%91%E7%BB%9C%E7%9A%84%E5%88%86%E5%B7%A5"><span class="toc-text">三种网络的分工</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#UDP-%E5%92%8C-TCP-%E4%B8%8D%E6%98%AF%E2%80%9D%E5%8F%A6%E4%B8%80%E7%A7%8D%E7%BD%91%E7%BB%9C%E2%80%9D"><span class="toc-text">UDP 和 TCP 不是”另一种网络”</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%88%86%E5%B1%82%E5%8A%A0%E7%BD%91%E5%85%B3"><span class="toc-text">分层加网关</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%8D%E5%85%A8%E7%94%A8%E4%BB%A5%E5%A4%AA%E7%BD%91"><span class="toc-text">为什么不全用以太网</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%93%E8%AE%BA%E4%B8%8E%E5%8F%AF%E5%A4%8D%E7%94%A8%E8%A6%81%E7%82%B9"><span class="toc-text">结论与可复用要点</span></a></li></ol>
+    </div>
+</div>
+
+    
+</div>
+
+
+<div class="search-field" id="search-field" role="dialog" aria-modal="true" aria-label="搜索文章">
+    <div class="search-bg" id="search-bg"></div>
+    <div class="search-container">
+        <div class="search-input">
+            <button id="esc-search" type="button" aria-label="关闭搜索"><i class="icon-fanhui iconfont"></i></button>
+            <input id="search-input" type="search" placeholder="输入关键词，按 Enter 搜索" autocomplete="off"/>
+            <button id="begin-search" type="button">搜索</button>
+        </div>
+        <div class="search-result-container" id="search-result-container">
+
+        </div>
+    </div>
+</div>
+
+    </div>
+    
+    <div class="index-middle">
+        <!-- Main Content -->
+        <div class="post-container">
+    <div class="post-title">
+        车载网络总览：LIN、CAN、以太网为什么必须共存
+    </div>
+
+<div class="post-meta">
+        <!-- <span class="attr">发布于：<span>2026-12-06 13:30:00</span></span> -->
+        <span class="attr">发布于：<span>2026-12-06</span></span>
+        
+        <span class="attr">标签：/
+        
+        <a class="tag" href="/tags/#CAN" title="CAN">CAN</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#车载以太网" title="车载以太网">车载以太网</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#车载网络" title="车载网络">车载网络</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#总线协议" title="总线协议">总线协议</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#LIN" title="LIN">LIN</a>
+        <span>/</span>
+        
+        
+        </span>
+        <span class="attr">访问：<span id="busuanzi_value_page_pv"></span>
+</span>
+</span>
+    </div>
+    <div id="toc-mobile" class="toc-article toc-mobile">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+        <button type="button" class="toc-mobile-toggle" aria-expanded="false" aria-controls="toc-mobile-list">展开</button>
+        
+    </div>
+    <div id="toc-mobile-list" class="toc-mobile-list">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E7%A7%8D%E7%BD%91%E7%BB%9C%E7%9A%84%E5%88%86%E5%B7%A5"><span class="toc-text">三种网络的分工</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#UDP-%E5%92%8C-TCP-%E4%B8%8D%E6%98%AF%E2%80%9D%E5%8F%A6%E4%B8%80%E7%A7%8D%E7%BD%91%E7%BB%9C%E2%80%9D"><span class="toc-text">UDP 和 TCP 不是”另一种网络”</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%88%86%E5%B1%82%E5%8A%A0%E7%BD%91%E5%85%B3"><span class="toc-text">分层加网关</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%8D%E5%85%A8%E7%94%A8%E4%BB%A5%E5%A4%AA%E7%BD%91"><span class="toc-text">为什么不全用以太网</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%93%E8%AE%BA%E4%B8%8E%E5%8F%AF%E5%A4%8D%E7%94%A8%E8%A6%81%E7%82%B9"><span class="toc-text">结论与可复用要点</span></a></li></ol>
+    </div>
+</div>
+
+    <div class="post-content ">
+        <p>一辆车里同时有 LIN、CAN 和车载以太网。第一次看到这个组合，很容易问：为什么不统一用一种？答案不复杂：没有一种网络能同时把成本、带宽、实时性和可靠性都做到最好。</p>
+<span id="more"></span>
+
+<p>这四项需求本身就互相冲突。要便宜、要简单，往往牺牲带宽；要带宽、要大数据，成本和功耗又上去；要硬实时，协议就不能太复杂；要覆盖几十个节点，布线又不能太贵。所以不是”选一个最强的”，而是按场景分层共存。</p>
+<p>举个具体的：把摄像头视频塞进 CAN，带宽不够；把车窗电机接到以太网，成本和布线又浪费。整车不同节点对这四项指标的权重完全不同，网络选型自然不能一刀切。</p>
+<h2 id="三种网络的分工"><a href="#三种网络的分工" class="headerlink" title="三种网络的分工"></a>三种网络的分工</h2><table>
+<thead>
+<tr>
+<th>网络</th>
+<th>定位</th>
+<th>速率</th>
+<th>典型场景</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>LIN</td>
+<td>低速执行网络，经济型</td>
+<td>20 Kbps 以内</td>
+<td>车窗、座椅、雨刷、氛围灯</td>
+</tr>
+<tr>
+<td>CAN &#x2F; CAN FD</td>
+<td>实时控制网络</td>
+<td>1 Mbps 到 8 Mbps</td>
+<td>发动机、ABS、转向、安全气囊</td>
+</tr>
+<tr>
+<td>车载以太网</td>
+<td>高带宽骨干</td>
+<td>100 Mbps 到 10 Gbps</td>
+<td>ADAS 传感器、座舱视频、OTA、DoIP 诊断</td>
+</tr>
+</tbody></table>
+<p><strong>LIN 管末端执行。</strong> 它通常是单线、主从结构，由主节点按调度表轮询，从节点应答。协议简单、芯片便宜，适合控制车窗、座椅、雨刷、氛围灯这类对速度要求不高的执行器。用 CAN 去接这些节点也能做，但收发器、线束和节点成本都更高，不划算。</p>
+<p><strong>CAN 管实时控制。</strong> 它是广播式总线，所有节点挂在同一对差分线上，靠 ID 仲裁决定谁先发；ID 越小优先级越高，高优先级消息不会被低优先级堵住。再加上 CRC、应答和错误计数，可靠性适合发动机、ABS、转向、安全气囊这类场景。CAN FD 把数据段从 8 字节扩到 64 字节，速率也更高，但定位仍然是实时控制，不是大数据管道。</p>
+<p><strong>车载以太网管大数据。</strong> ADAS 传感器、座舱视频、OTA 下载、DoIP 诊断，这些场景要的是带宽，CAN 和 LIN 都扛不住。以太网还能通过交换机做多端口汇聚，用 VLAN 隔离不同业务，用时间同步和 TSN 机制给关键流量留出确定性。它适合做整车骨干，但不适合替掉所有末端总线。</p>
+<h2 id="UDP-和-TCP-不是”另一种网络”"><a href="#UDP-和-TCP-不是”另一种网络”" class="headerlink" title="UDP 和 TCP 不是”另一种网络”"></a>UDP 和 TCP 不是”另一种网络”</h2><p>经常有人把 UDP、TCP 和 LIN、CAN、以太网并列，其实它们不在同一层。UDP 和 TCP 是运行在车载以太网 IP 协议栈之上的传输层协议，不是独立的物理网络。</p>
+<ul>
+<li><strong>UDP</strong>：无连接、低延迟，头部只有 8 字节。适合传感器流、视频流这类容忍丢包、但要求实时的数据。</li>
+<li><strong>TCP</strong>：面向连接、可靠传输。适合 OTA 下载、配置写入这类要求完整、可以容忍一点延迟的数据。</li>
+</ul>
+<p>举个常见的分工：摄像头原始数据走 UDP，丢几帧可以接受，但不能等重传；OTA 包走 TCP，宁可慢一点，也不能缺一块。</p>
+<p>选 UDP 还是 TCP，取决于数据流特性，不是”哪个更高级”。</p>
+<h2 id="分层加网关"><a href="#分层加网关" class="headerlink" title="分层加网关"></a>分层加网关</h2><p>三种网络不是各自孤立的。典型结构是分层的：</p>
+<ul>
+<li>LIN 挂在 CAN 下，作为子网；</li>
+<li>CAN 和车载以太网通过网关互联；</li>
+<li>网关负责协议转换和流量整形。</li>
+</ul>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">诊断仪 ──DoIP / 以太网──┐</span><br><span class="line">摄像头 / 雷达 ──以太网──┤ 交换机 / 网关 ├── CAN ── 实时控制 ECU</span><br><span class="line">车身执行器 ── LIN ── CAN 子网</span><br></pre></td></tr></table></figure>
+
+<p>带宽差距可以到几个数量级，网关必须做优先级排队，否则低速总线会被高速流量冲垮。比如诊断仪从以太网发 DoIP 请求，网关把请求转成 CAN 报文，再发给挂在 CAN 上的 ECU；传感器数据走以太网，执行器命令走 LIN，各走各的路径。</p>
+<p>网关还要处理地址映射和路由：以太网上是 IP 和逻辑地址，CAN 上是 ID，LIN 上是帧 ID 和节点地址，三套寻址方式要在网关里对上。这也是为什么整车网络设计要先画拓扑、再定网关路由表；拓扑错了，后面的带宽预算和时延分析都会跟着错。</p>
+<p>这也是为什么”网关”在车载网络里是个关键角色。它不是简单的转发器，还要处理协议差异、路由、优先级和故障隔离。</p>
+<h2 id="为什么不全用以太网"><a href="#为什么不全用以太网" class="headerlink" title="为什么不全用以太网"></a>为什么不全用以太网</h2><p>以太网带宽高、生态好，看起来什么都能干。但全用以太网意味着：</p>
+<ul>
+<li>每个低端执行器都要加以太网接口，PHY、连接器、交换端口和线束成本都上升；</li>
+<li>很多节点的数据量只有几个字节，给它配一套 IP 协议栈是浪费；</li>
+<li>布线、连接器、交换机端口数量都增加，功耗也跟着上去；</li>
+<li>实时控制的确定性，CAN 这样简单的总线反而更容易保证。</li>
+</ul>
+<p>反过来，全用 CAN 也不行：ADAS 传感器和座舱视频的数据量，CAN 根本撑不住。网络选型不是站队，是按节点分配合适的总线。</p>
+<p>所以不是”技术先进就全用”，而是每个场景选够用的。LIN 管末端执行省成本，CAN 管实时控制保可靠，以太网管大数据撑带宽，UDP&#x2F;TCP 按数据流特性做传输选择。</p>
+<h2 id="结论与可复用要点"><a href="#结论与可复用要点" class="headerlink" title="结论与可复用要点"></a>结论与可复用要点</h2><p>车载网络共存不是历史包袱，而是分层取舍的结果。看一个网络方案，先问三件事：这个场景要多少带宽、要多强的实时性、成本能接受多少。三个答案出来，选哪种总线基本就定了。</p>
+<p>网关则是把这些不同答案拼成一个系统的关键。它做的不是”把包转过去”，而是让不同速率、不同协议、不同优先级的网络能够协同工作。</p>
+<p>网络设计没有标准答案，只有场景答案。先定每个节点的带宽、实时性和成本边界，再选总线、再画拓扑；顺序反了，后面就会返工。</p>
+
+        
+        <br />
+        
+    </div>
+</div>
+
+    </div>
+</div>
+
+<footer class="footer">
+    <ul class="list-inline text-center">
+        
+
+        
+
+        
+
+        
+
+        
+
+    </ul>
+
+    
+
+    <div class="footer-bottom">
+        <span class="footer-stats">
+            <span class="footer-stat" title="总访问量">
+                <span class="footer-stat-value" id="busuanzi_value_site_pv"></span>
+                <span class="footer-stat-label">次访问</span>
+            </span>
+            <span class="footer-stat-divider"></span>
+            <span class="footer-stat" title="访客数">
+                <span class="footer-stat-value" id="busuanzi_value_site_uv"></span>
+                <span class="footer-stat-label">位访客</span>
+            </span>
+        </span>
+        <span class="footer-copyright">
+            由 <a target="_blank" rel="noopener" href="https://hexo.io/">Hexo</a> 强力驱动 · 主题 <a target="_blank" rel="noopener" href="https://github.com/wu3227834/hexo-theme-aerlume">Aerlume</a>
+        </span>
+    </div>
+</footer>
+
+
+
+<script>
+    // We expose some of the variables needed by the front end
+    window.hexo_search_path = "search.json"
+    window.hexo_root = "/"
+    window.isPost = true
+</script>
+
+<script src="/js/index.js"></script>
+
+
+<!-- 不蒜子统计 - 异步加载 -->
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+
+<!-- 代码复制 / 查看源码 - 按需延迟加载（自包含，无外部依赖） -->
+<script>
+(function() {
+    function loadClipboard() {
+        if (document.querySelector('.highlight')) {
+            var s = document.createElement('script');
+            s.src = '/js/clipboard.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadClipboard);
+    } else {
+        loadClipboard();
+    }
+})();
+</script>
+
+<!-- 图片灯箱 - 按需加载 -->
+
+<script>
+(function() {
+    function loadLightbox() {
+        var container = document.querySelector('.post-content') || document.querySelector('.index-middle');
+        if (container && container.querySelector('img')) {
+            var s = document.createElement('script');
+            s.src = '/js/lightbox.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadLightbox);
+    } else {
+        loadLightbox();
+    }
+})();
+</script>
+
+
+<!-- 评论系统 - giscus -->
+
+
+</body>
+</html>

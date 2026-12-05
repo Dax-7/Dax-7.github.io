@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang=zh-CN>
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- SEO：canonical 防重复内容 -->
+    <link rel="canonical" href="http://dax-7.github.io/2026/12/06/kernel-load-balancing-work-stealing/">
+
+    <!-- SEO：聚合页 noindex,follow 避免稀释主文章权重 -->
+    
+
+    <!-- SEO：description / keywords -->
+    <meta name="description" content="固定亲和性下，线程绑在哪颗核就只在哪颗核跑；负载不均时只能靠用户态轮询去搬。把均衡下沉到内核调度器之后，真正难的不是&amp;quot;偷线程&amp;quot;，而是别偷得太频繁。margin=2、冷却期、非 FPU 优先，都是围绕迁移成本做的设计。">
+    <meta name="keywords" content="Embedded Linux, Edge AI, C++, Linux，Jetson, NXP">
+
+    <!-- SEO：Open Graph -->
+    <meta property="og:title" content="内核负载均衡：work-stealing、margin=2 与冷却期 | Dax&amp;#39;s Tech Blog">
+    <meta property="og:description" content="固定亲和性下，线程绑在哪颗核就只在哪颗核跑；负载不均时只能靠用户态轮询去搬。把均衡下沉到内核调度器之后，真正难的不是&amp;quot;偷线程&amp;quot;，而是别偷得太频繁。margin=2、冷却期、非 FPU 优先，都是围绕迁移成本做的设计。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="http://dax-7.github.io/2026/12/06/kernel-load-balancing-work-stealing/">
+    <meta property="og:site_name" content="Dax&#39;s Tech Blog">
+    <meta property="og:locale" content="zh_CN">
+    
+    <meta property="article:author" content="Dax">
+    <meta property="article:published_time" content="2026-12-06T03:00:00.000Z">
+    
+    
+
+    <!-- SEO：Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="内核负载均衡：work-stealing、margin=2 与冷却期 | Dax&amp;#39;s Tech Blog">
+    <meta name="twitter:description" content="固定亲和性下，线程绑在哪颗核就只在哪颗核跑；负载不均时只能靠用户态轮询去搬。把均衡下沉到内核调度器之后，真正难的不是&amp;quot;偷线程&amp;quot;，而是别偷得太频繁。margin=2、冷却期、非 FPU 优先，都是围绕迁移成本做的设计。">
+
+    <!-- RSS 订阅 -->
+    <link rel="alternate" type="application/rss+xml" title="Dax&#39;s Tech Blog" href="/atom.xml">
+
+    <!-- 分页 prev/next 信号 -->
+    
+    <link rel="prev" href="http://dax-7.github.io/">
+    
+    
+    <link rel="next" href="http://dax-7.github.io/">
+    
+
+    <link rel="shortcut icon" href="/img/favicon.ico">
+
+    <title>内核负载均衡：work-stealing、margin=2 与冷却期 | Dax&#39;s Tech Blog</title>
+
+    <!-- JSON-LD 结构化数据 -->
+    
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "http://dax-7.github.io/2026/12/06/kernel-load-balancing-work-stealing/"
+      },
+      "headline": "内核负载均衡：work-stealing、margin=2 与冷却期",
+      "description": "固定亲和性下，线程绑在哪颗核就只在哪颗核跑；负载不均时只能靠用户态轮询去搬。把均衡下沉到内核调度器之后，真正难的不是\"偷线程\"，而是别偷得太频繁。margin=2、冷却期、非 FPU 优先，都是围绕迁移成本做的设计。",
+      "author": {
+        "@type": "Person",
+        "name": "Dax"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Dax&#39;s Tech Blog"
+      },
+      "datePublished": "2026-12-06T03:00:00.000Z"
+    }
+    </script>
+    
+
+    <!-- 资源提示：提前建立连接 -->
+    <link rel="preconnect" href="https://at.alicdn.com" crossorigin>
+    <link rel="dns-prefetch" href="//busuanzi.ibruce.info">
+
+    <!-- 关键 CSS：主样式同步加载 -->
+    
+<link rel="stylesheet" href="/css/aerlume.css">
+
+
+    <style>@font-face{font-family:'Aerlume Local';src:url('/fonts/TsangerYuYangT_W03_W03.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}:root{--aerlume-local-font:'Aerlume Local'}</style>
+
+    <!-- iconfont 异步加载 -->
+    <link rel="preload" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css"></noscript>
+
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+<body>
+
+<div class="site-nav-toggle" id="site-nav-toggle">
+    <button type="button" aria-controls="nav-content" aria-expanded="false" aria-label="打开站点导航">
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+    </button>
+</div>
+
+<div class="index-about">
+    <i> 随便记记 </i>
+</div>
+
+<div class="index-about-mobile">
+    <i>随便记记</i>
+</div>
+
+<div class="index-container">
+    
+    <div class="index-left is-collapsed">
+        <div class="nav is-collapsed" id="nav">
+    <button class="nav-toggle-btn" id="nav-toggle-btn" title="展开导航">
+        <svg class="nav-toggle-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+        <svg class="nav-toggle-icon-collapse" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <line x1="8" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="18" x2="20" y2="18"></line>
+        </svg>
+    </button>
+    <div class="avatar-name">
+        
+        <div class="avatar radius">
+            <img src="/img/makima_head.png" />
+        </div>
+        
+        <div class="name">
+            <i>Dax</i>
+        </div>
+    </div>
+    <div class="contents" id="nav-content" aria-label="站点导航">
+        <ul>
+            <li >
+                <a href="/">
+                    <i class="iconfont icon-shouye1"></i>
+                    <span>主页</span>
+                </a>
+            </li>
+            <li >
+                <a href="/tags">
+                    <i class="iconfont icon-biaoqian1"></i>
+                    <span>标签</span>
+                </a>
+            </li>
+            <li >
+                <a href="/archives">
+                    <i class="iconfont icon-guidang2"></i>
+                    <span>存档</span>
+                </a>
+            </li>
+            <li >
+                <a href="/about/">
+                    <i class="iconfont icon-guanyu2"></i>
+                    <span>关于</span>
+                </a>
+            </li>
+            
+            <li>
+                <button id="search" type="button" aria-label="搜索文章" aria-haspopup="dialog">
+                    <i class="iconfont icon-sousuo1"></i>
+                    <span>搜索</span>
+                </button>
+            </li>
+            
+        </ul>
+    </div>
+    
+        <div id="toc" class="toc-article">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+    </div>
+    <div id="" class="">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%88%E6%8A%8A%E5%87%A0%E4%B8%AA%E8%AF%8D%E5%AF%B9%E9%BD%90"><span class="toc-text">先把几个词对齐</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%86%85%E6%A0%B8%E4%BE%A7%E5%81%9A%E4%BA%86%E4%BB%80%E4%B9%88"><span class="toc-text">内核侧做了什么</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#margin-2-%E4%B8%8D%E6%98%AF%E6%8B%8D%E8%84%91%E8%A2%8B"><span class="toc-text">margin&#x3D;2 不是拍脑袋</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%86%B7%E5%8D%B4%E6%9C%9F%EF%BC%9A%E5%88%9A%E6%90%AC%E6%9D%A5%E7%9A%84%E7%BA%BF%E7%A8%8B%E5%85%88%E5%88%AB%E5%8A%A8"><span class="toc-text">冷却期：刚搬来的线程先别动</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#lazy-sched%EF%BC%9A%E8%83%BD%E4%B8%8D%E8%B5%B0%E8%B7%A8%E6%A0%B8%E5%B0%B1%E4%B8%8D%E8%B5%B0"><span class="toc-text">lazy sched：能不走跨核就不走</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#idle-%E6%A0%B8%E4%B9%9F%E8%A6%81%E5%8F%82%E4%B8%8E"><span class="toc-text">idle 核也要参与</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%94%A8%E6%88%B7%E6%80%81%E9%82%A3%E8%BE%B9%E5%81%9A%E4%BA%86%E4%BB%80%E4%B9%88"><span class="toc-text">用户态那边做了什么</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%80%BC%E5%BE%97%E5%B8%A6%E8%B5%B0%E7%9A%84%E5%88%A4%E6%96%AD"><span class="toc-text">值得带走的判断</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%93%E8%AE%BA"><span class="toc-text">结论</span></a></li></ol>
+    </div>
+</div>
+
+    
+</div>
+
+
+<div class="search-field" id="search-field" role="dialog" aria-modal="true" aria-label="搜索文章">
+    <div class="search-bg" id="search-bg"></div>
+    <div class="search-container">
+        <div class="search-input">
+            <button id="esc-search" type="button" aria-label="关闭搜索"><i class="icon-fanhui iconfont"></i></button>
+            <input id="search-input" type="search" placeholder="输入关键词，按 Enter 搜索" autocomplete="off"/>
+            <button id="begin-search" type="button">搜索</button>
+        </div>
+        <div class="search-result-container" id="search-result-container">
+
+        </div>
+    </div>
+</div>
+
+    </div>
+    
+    <div class="index-middle">
+        <!-- Main Content -->
+        <div class="post-container">
+    <div class="post-title">
+        内核负载均衡：work-stealing、margin=2 与冷却期
+    </div>
+
+<div class="post-meta">
+        <!-- <span class="attr">发布于：<span>2026-12-06 11:00:00</span></span> -->
+        <span class="attr">发布于：<span>2026-12-06</span></span>
+        
+        <span class="attr">标签：/
+        
+        <a class="tag" href="/tags/#内核调度" title="内核调度">内核调度</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#负载均衡" title="负载均衡">负载均衡</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#多核" title="多核">多核</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#seL4" title="seL4">seL4</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#性能" title="性能">性能</a>
+        <span>/</span>
+        
+        
+        </span>
+        <span class="attr">访问：<span id="busuanzi_value_page_pv"></span>
+</span>
+</span>
+    </div>
+    <div id="toc-mobile" class="toc-article toc-mobile">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+        <button type="button" class="toc-mobile-toggle" aria-expanded="false" aria-controls="toc-mobile-list">展开</button>
+        
+    </div>
+    <div id="toc-mobile-list" class="toc-mobile-list">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%88%E6%8A%8A%E5%87%A0%E4%B8%AA%E8%AF%8D%E5%AF%B9%E9%BD%90"><span class="toc-text">先把几个词对齐</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%86%85%E6%A0%B8%E4%BE%A7%E5%81%9A%E4%BA%86%E4%BB%80%E4%B9%88"><span class="toc-text">内核侧做了什么</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#margin-2-%E4%B8%8D%E6%98%AF%E6%8B%8D%E8%84%91%E8%A2%8B"><span class="toc-text">margin&#x3D;2 不是拍脑袋</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%86%B7%E5%8D%B4%E6%9C%9F%EF%BC%9A%E5%88%9A%E6%90%AC%E6%9D%A5%E7%9A%84%E7%BA%BF%E7%A8%8B%E5%85%88%E5%88%AB%E5%8A%A8"><span class="toc-text">冷却期：刚搬来的线程先别动</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#lazy-sched%EF%BC%9A%E8%83%BD%E4%B8%8D%E8%B5%B0%E8%B7%A8%E6%A0%B8%E5%B0%B1%E4%B8%8D%E8%B5%B0"><span class="toc-text">lazy sched：能不走跨核就不走</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#idle-%E6%A0%B8%E4%B9%9F%E8%A6%81%E5%8F%82%E4%B8%8E"><span class="toc-text">idle 核也要参与</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%94%A8%E6%88%B7%E6%80%81%E9%82%A3%E8%BE%B9%E5%81%9A%E4%BA%86%E4%BB%80%E4%B9%88"><span class="toc-text">用户态那边做了什么</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%80%BC%E5%BE%97%E5%B8%A6%E8%B5%B0%E7%9A%84%E5%88%A4%E6%96%AD"><span class="toc-text">值得带走的判断</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%93%E8%AE%BA"><span class="toc-text">结论</span></a></li></ol>
+    </div>
+</div>
+
+    <div class="post-content ">
+        <p>在一个固定亲和性的内核里，线程绑在哪颗核，调度器就只在本地核的就绪队列里挑，绝不跨核。负载不均时，比如一颗核排了 5 个线程、另一颗在跑 idle，只能靠用户态一个服务周期观察、手动把线程搬过去。</p>
+<span id="more"></span>
+
+<p>这个方案有两个毛病：不及时，用户态要轮询、要和内核来回通信，等它发现”某核忙、某核闲”再动手，往往已经晚了；信息也不全，真正的调度信息——谁在就绪队列、谁优先级高——全在内核里，用户态只能看二手数据。</p>
+<p>具体一点：一个线程在 core0 上排队，core2 空闲。用户态服务可能要等到下一个轮询周期才发现，这段时间 core2 一直 idle，core0 的线程在等 CPU。等它终于把线程搬过去，缓存已经冷了，实时性也被拖掉了。</p>
+<p>所以改动的目标很明确：<strong>把负载均衡下沉到内核调度器</strong>，在每次”选下一个线程”的调度点，直接按各核负载把线程迁到更闲的核上。听起来就是”偷线程”，但真正难的是另一件事：别偷得太频繁。</p>
+<h2 id="先把几个词对齐"><a href="#先把几个词对齐" class="headerlink" title="先把几个词对齐"></a>先把几个词对齐</h2><ul>
+<li><strong>核</strong>：一颗 SoC 里的独立执行单元。</li>
+<li><strong>线程</strong>：真正被 CPU 执行的最小单位，一个进程可以有很多线程。</li>
+<li><strong>调度器</strong>：内核里决定”现在让哪个线程、在哪颗核上跑”的那段代码。</li>
+<li><strong>亲和性</strong>：把线程钉死在某<strong>一颗</strong>核上跑。</li>
+<li><strong>CPU mask</strong>：一个位图，每一位代表一颗核，表示线程允许在哪几颗核上跑。比如 <code>0b101</code> 表示允许 core0 和 core2。</li>
+<li><strong>负载均衡</strong>：多核下让活分均匀，避免有的核忙死、有的核闲死。</li>
+<li><strong>IPI</strong>：核间中断。一颗核通过硬件中断通知另一颗核”该干活了”，跨核操作常靠它，有成本。</li>
+</ul>
+<h2 id="内核侧做了什么"><a href="#内核侧做了什么" class="headerlink" title="内核侧做了什么"></a>内核侧做了什么</h2><p><strong>给线程一个可运行范围。</strong> 原来的亲和性只能把线程钉到某一颗核；现在再加一个 CPU mask，表示它允许在哪几颗核上跑，同时记录上次离开某颗核的时间。均衡的规则是：线程当前所在的核必须落在 mask 范围内，内核只在这个范围里迁移它。</p>
+<p>亲和性和 CPU mask 不是一回事：前者是收拢成一位，后者是放开成多颗。设置亲和性，相当于把 mask 收成一颗核；设置 mask，才是允许迁移。</p>
+<p><strong>每核维护就绪线程数。</strong> 线程入队加一、出队减一，均衡器比较各核的就绪数，就知道谁忙谁闲。这是一个很朴素的度量，但足够支撑”要不要搬”的判断。</p>
+<p><strong>隔离核双向排除。</strong> 有些核是留给关键任务的，均衡器既不把线程迁进去，也不把里面的线程偷出来。两边都不碰，才算真隔离。</p>
+<p><strong>跨核挑线程。</strong> 从高优先级往下扫目标核的队列，跳过还在冷却期的、mask 不允许本核的候选；在能搬的候选里，优先选不占 FPU 的。</p>
+<p>扫描顺序也有讲究：先看高优先级，再看同优先级。高优先级线程一旦出现，直接偷，不需要等 margin 条件；同优先级才需要比较忙闲差距。</p>
+<p>为什么要优先非 FPU？迁移一个正持有该核 FPU 的线程，需要一次同步的远程移交：得等旧核停下来交出 FPU，代价大。只有当队列里能搬的全是 FPU owner 时，才搬 FPU owner。</p>
+<p><strong>work-stealing 的主流程。</strong> 先挑本地核最好的线程；如果没有合适的，再遍历其他核：</p>
+<ul>
+<li>有优先级更高的线程，直接偷过来；</li>
+<li>同优先级的，只在最忙的那颗核里记一个候选；</li>
+<li>如果候选核比本核忙出 2 个以上线程，就把候选线程拉过来。</li>
+</ul>
+<h2 id="margin-2-不是拍脑袋"><a href="#margin-2-不是拍脑袋" class="headerlink" title="margin&#x3D;2 不是拍脑袋"></a>margin&#x3D;2 不是拍脑袋</h2><p>拉一个线程过来，源核减一、目标核加一。如果两边的差距只有 1，拉完之后目标核立刻反超源核，下一轮又会被搬回去，来回 thrashing。差距至少是 2，拉完才不会倒挂。</p>
+<p>这就是 margin&#x3D;2 的来源。它不是某个神秘常数，而是”迁移一次会改变两边计数”这个事实推出来的最小安全边界。</p>
+<h2 id="冷却期：刚搬来的线程先别动"><a href="#冷却期：刚搬来的线程先别动" class="headerlink" title="冷却期：刚搬来的线程先别动"></a>冷却期：刚搬来的线程先别动</h2><p>线程刚放进某颗核的队列，数据还在这个核的缓存里，是 cache-hot 的。如果立刻又被偷走，缓存白热了，迁移成本也白付了。所以设一个迁移冷却期，默认约 20 毫秒，这段时间内不许被偷。</p>
+<p>冷却期用 tick 计时，而不是用 timer counter。原因是 vCPU 的 timer counter 会被 hypervisor 抢占打断，并不连续；拿它算时间，会把”被挂起的时间”误算成线程的执行时间。</p>
+<h2 id="lazy-sched：能不走跨核就不走"><a href="#lazy-sched：能不走跨核就不走" class="headerlink" title="lazy sched：能不走跨核就不走"></a>lazy sched：能不走跨核就不走</h2><p>还有一个很细的优化。一个核在 <code>reply</code> 唤醒一个线程时，如果这个线程不能抢占回复者、mask 允许当前核、两边都不是隔离核，而且它不占 FPU，就直接把它留在当前核，省掉一次跨核 reschedule IPI。</p>
+<p>为什么可以这样？回复者 <code>reply</code> 完通常立刻 block 去等下一个消息，被唤醒的线程紧接着就在当前核上跑，而且还 cache-hot。反过来，搬一个 FPU owner 需要 remote stall，等于把 reschedule IPI 换成代价更大的 RemoteCall IPI，不划算。</p>
+<p>这一招的边界也很清楚：只有”不能抢占回复者”时才成立。如果能抢占，线程本来就该在本地跑，不需要额外判断。</p>
+<h2 id="idle-核也要参与"><a href="#idle-核也要参与" class="headerlink" title="idle 核也要参与"></a>idle 核也要参与</h2><p>idle 核永远不会因为时间片到期而触发调度。如果不管它，work-stealing 就没有机会把闲核用起来。做法是在 timer tick 里让 idle 核每个 tick 都 reschedule，给均衡器一个入口。</p>
+<p>整个功能由一个编译开关控制，默认关闭，测试时才打开。这一点很重要：负载均衡会改变调度行为，默认关闭才能把影响面控制住。</p>
+<h2 id="用户态那边做了什么"><a href="#用户态那边做了什么" class="headerlink" title="用户态那边做了什么"></a>用户态那边做了什么</h2><p>一句话：拆掉旧的用户态均衡，改成”听内核的”。</p>
+<ul>
+<li>在所有创建线程、创建进程的地方，创建时就把 CPU mask 设上。</li>
+<li>把旧的用户态负载均衡逻辑整段编译掉——内核已经接管，用户态不再重复劳动。</li>
+<li>因为内核可能已经迁移了线程，缓存的 affinity 不再可靠：设置亲和性时每次都重新下发；报告 affinity 的地方留了 TODO，之后要改成读内核的真实核。</li>
+</ul>
+<h2 id="值得带走的判断"><a href="#值得带走的判断" class="headerlink" title="值得带走的判断"></a>值得带走的判断</h2><ul>
+<li><strong>均衡的难点不是”搬”，是”搬的代价”。</strong> 冷却期、非 FPU 优先、lazy sched、margin&#x3D;2，四个设计都在回答同一个问题：什么时候不该搬。</li>
+<li><strong>内核做均衡，赢在信息和时机。</strong> 用户态只能看二手数据、等轮询；内核在调度点就能看到就绪队列，决策更及时。</li>
+<li><strong>隔离核要双向排除。</strong> 只禁止迁入、不禁止偷出，隔离就不完整。</li>
+<li><strong>就绪线程数是简单但有效的忙闲指标。</strong> 它不完美，但比”看 CPU 占用率”更接近调度器真正关心的东西。</li>
+<li><strong>能不合就别合。</strong> 独占核几乎不用写代码；一旦共享，就要配套 QoS、时间片、冷却期这一整套补丁。做资源分配设计时，先问”能不能不共享”。</li>
+<li><strong>默认关闭，测试打开。</strong> 这是对调度改动的基本敬畏：它影响的不是一条路径，而是所有线程的时延。</li>
+</ul>
+<h2 id="结论"><a href="#结论" class="headerlink" title="结论"></a>结论</h2><p>以前是”用户态看着负载表、手动搬线程”，慢且不准；现在是”内核在调度点自己搬”，快且准。但真正让这套改动可用的，不是 work-stealing 本身，而是围绕迁移成本做的一圈约束：margin&#x3D;2 防抖动，冷却期保护缓存，非 FPU 优先避开远程移交，lazy sched 省掉不必要的跨核中断。</p>
+<p>这些设计放在一起，才构成一个”敢长期开着”的负载均衡。它不是靠一个算法赢的，而是靠一圈约束把副作用压住。</p>
+
+        
+        <br />
+        
+    </div>
+</div>
+
+    </div>
+</div>
+
+<footer class="footer">
+    <ul class="list-inline text-center">
+        
+
+        
+
+        
+
+        
+
+        
+
+    </ul>
+
+    
+
+    <div class="footer-bottom">
+        <span class="footer-stats">
+            <span class="footer-stat" title="总访问量">
+                <span class="footer-stat-value" id="busuanzi_value_site_pv"></span>
+                <span class="footer-stat-label">次访问</span>
+            </span>
+            <span class="footer-stat-divider"></span>
+            <span class="footer-stat" title="访客数">
+                <span class="footer-stat-value" id="busuanzi_value_site_uv"></span>
+                <span class="footer-stat-label">位访客</span>
+            </span>
+        </span>
+        <span class="footer-copyright">
+            由 <a target="_blank" rel="noopener" href="https://hexo.io/">Hexo</a> 强力驱动 · 主题 <a target="_blank" rel="noopener" href="https://github.com/wu3227834/hexo-theme-aerlume">Aerlume</a>
+        </span>
+    </div>
+</footer>
+
+
+
+<script>
+    // We expose some of the variables needed by the front end
+    window.hexo_search_path = "search.json"
+    window.hexo_root = "/"
+    window.isPost = true
+</script>
+
+<script src="/js/index.js"></script>
+
+
+<!-- 不蒜子统计 - 异步加载 -->
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+
+<!-- 代码复制 / 查看源码 - 按需延迟加载（自包含，无外部依赖） -->
+<script>
+(function() {
+    function loadClipboard() {
+        if (document.querySelector('.highlight')) {
+            var s = document.createElement('script');
+            s.src = '/js/clipboard.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadClipboard);
+    } else {
+        loadClipboard();
+    }
+})();
+</script>
+
+<!-- 图片灯箱 - 按需加载 -->
+
+<script>
+(function() {
+    function loadLightbox() {
+        var container = document.querySelector('.post-content') || document.querySelector('.index-middle');
+        if (container && container.querySelector('img')) {
+            var s = document.createElement('script');
+            s.src = '/js/lightbox.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadLightbox);
+    } else {
+        loadLightbox();
+    }
+})();
+</script>
+
+
+<!-- 评论系统 - giscus -->
+
+
+</body>
+</html>

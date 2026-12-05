@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang=zh-CN>
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- SEO：canonical 防重复内容 -->
+    <link rel="canonical" href="http://dax-7.github.io/2026/12/06/cmake-conan-cross-compilation/">
+
+    <!-- SEO：聚合页 noindex,follow 避免稀释主文章权重 -->
+    
+
+    <!-- SEO：description / keywords -->
+    <meta name="description" content="CMake 管怎么编，Conan 管依赖从哪来，target triple 说明产物给谁跑。这篇把现代 C/C++ 构建链拆成三层，解释一条封装命令背后到底发生了什么，以及 sysroot 为什么不能配错。">
+    <meta name="keywords" content="Embedded Linux, Edge AI, C++, Linux，Jetson, NXP">
+
+    <!-- SEO：Open Graph -->
+    <meta property="og:title" content="CMake、Conan 与交叉编译：现代 C/C++ 构建链是怎么拼起来的 | Dax&amp;#39;s Tech Blog">
+    <meta property="og:description" content="CMake 管怎么编，Conan 管依赖从哪来，target triple 说明产物给谁跑。这篇把现代 C/C++ 构建链拆成三层，解释一条封装命令背后到底发生了什么，以及 sysroot 为什么不能配错。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="http://dax-7.github.io/2026/12/06/cmake-conan-cross-compilation/">
+    <meta property="og:site_name" content="Dax&#39;s Tech Blog">
+    <meta property="og:locale" content="zh_CN">
+    
+    <meta property="article:author" content="Dax">
+    <meta property="article:published_time" content="2026-12-06T00:30:00.000Z">
+    
+    
+
+    <!-- SEO：Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="CMake、Conan 与交叉编译：现代 C/C++ 构建链是怎么拼起来的 | Dax&amp;#39;s Tech Blog">
+    <meta name="twitter:description" content="CMake 管怎么编，Conan 管依赖从哪来，target triple 说明产物给谁跑。这篇把现代 C/C++ 构建链拆成三层，解释一条封装命令背后到底发生了什么，以及 sysroot 为什么不能配错。">
+
+    <!-- RSS 订阅 -->
+    <link rel="alternate" type="application/rss+xml" title="Dax&#39;s Tech Blog" href="/atom.xml">
+
+    <!-- 分页 prev/next 信号 -->
+    
+    <link rel="prev" href="http://dax-7.github.io/">
+    
+    
+    <link rel="next" href="http://dax-7.github.io/">
+    
+
+    <link rel="shortcut icon" href="/img/favicon.ico">
+
+    <title>CMake、Conan 与交叉编译：现代 C/C++ 构建链是怎么拼起来的 | Dax&#39;s Tech Blog</title>
+
+    <!-- JSON-LD 结构化数据 -->
+    
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "http://dax-7.github.io/2026/12/06/cmake-conan-cross-compilation/"
+      },
+      "headline": "CMake、Conan 与交叉编译：现代 C/C++ 构建链是怎么拼起来的",
+      "description": "CMake 管怎么编，Conan 管依赖从哪来，target triple 说明产物给谁跑。这篇把现代 C/C++ 构建链拆成三层，解释一条封装命令背后到底发生了什么，以及 sysroot 为什么不能配错。",
+      "author": {
+        "@type": "Person",
+        "name": "Dax"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Dax&#39;s Tech Blog"
+      },
+      "datePublished": "2026-12-06T00:30:00.000Z"
+    }
+    </script>
+    
+
+    <!-- 资源提示：提前建立连接 -->
+    <link rel="preconnect" href="https://at.alicdn.com" crossorigin>
+    <link rel="dns-prefetch" href="//busuanzi.ibruce.info">
+
+    <!-- 关键 CSS：主样式同步加载 -->
+    
+<link rel="stylesheet" href="/css/aerlume.css">
+
+
+    <style>@font-face{font-family:'Aerlume Local';src:url('/fonts/TsangerYuYangT_W03_W03.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}:root{--aerlume-local-font:'Aerlume Local'}</style>
+
+    <!-- iconfont 异步加载 -->
+    <link rel="preload" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css"></noscript>
+
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+<body>
+
+<div class="site-nav-toggle" id="site-nav-toggle">
+    <button type="button" aria-controls="nav-content" aria-expanded="false" aria-label="打开站点导航">
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+    </button>
+</div>
+
+<div class="index-about">
+    <i> 随便记记 </i>
+</div>
+
+<div class="index-about-mobile">
+    <i>随便记记</i>
+</div>
+
+<div class="index-container">
+    
+    <div class="index-left is-collapsed">
+        <div class="nav is-collapsed" id="nav">
+    <button class="nav-toggle-btn" id="nav-toggle-btn" title="展开导航">
+        <svg class="nav-toggle-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+        <svg class="nav-toggle-icon-collapse" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <line x1="8" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="18" x2="20" y2="18"></line>
+        </svg>
+    </button>
+    <div class="avatar-name">
+        
+        <div class="avatar radius">
+            <img src="/img/makima_head.png" />
+        </div>
+        
+        <div class="name">
+            <i>Dax</i>
+        </div>
+    </div>
+    <div class="contents" id="nav-content" aria-label="站点导航">
+        <ul>
+            <li >
+                <a href="/">
+                    <i class="iconfont icon-shouye1"></i>
+                    <span>主页</span>
+                </a>
+            </li>
+            <li >
+                <a href="/tags">
+                    <i class="iconfont icon-biaoqian1"></i>
+                    <span>标签</span>
+                </a>
+            </li>
+            <li >
+                <a href="/archives">
+                    <i class="iconfont icon-guidang2"></i>
+                    <span>存档</span>
+                </a>
+            </li>
+            <li >
+                <a href="/about/">
+                    <i class="iconfont icon-guanyu2"></i>
+                    <span>关于</span>
+                </a>
+            </li>
+            
+            <li>
+                <button id="search" type="button" aria-label="搜索文章" aria-haspopup="dialog">
+                    <i class="iconfont icon-sousuo1"></i>
+                    <span>搜索</span>
+                </button>
+            </li>
+            
+        </ul>
+    </div>
+    
+        <div id="toc" class="toc-article">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+    </div>
+    <div id="" class="">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#CMake-%E4%B8%8D%E7%BC%96%E8%AF%91%EF%BC%8C%E5%AE%83%E5%8F%AA%E7%BF%BB%E8%AF%91"><span class="toc-text">CMake 不编译，它只翻译</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Conan-%E8%A1%A5%E4%B8%8A%E4%BE%9D%E8%B5%96%E7%AE%A1%E7%90%86"><span class="toc-text">Conan 补上依赖管理</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E6%9D%A1%E5%B0%81%E8%A3%85%E5%91%BD%E4%BB%A4%E8%83%8C%E5%90%8E%E5%8F%91%E7%94%9F%E4%BA%86%E4%BB%80%E4%B9%88"><span class="toc-text">一条封装命令背后发生了什么</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%A4%E5%8F%89%E7%BC%96%E8%AF%91%EF%BC%9A%E5%9C%A8-A-%E4%B8%8A%E7%BC%96%EF%BC%8C%E5%9C%A8-B-%E4%B8%8A%E8%B7%91"><span class="toc-text">交叉编译：在 A 上编，在 B 上跑</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#target-triple%EF%BC%9A%E4%BA%A7%E7%89%A9%E7%9A%84%E8%BA%AB%E4%BB%BD%E8%AF%81"><span class="toc-text">target triple：产物的身份证</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%A4%E5%8F%89%E7%BC%96%E8%AF%91%E5%B7%A5%E5%85%B7%E9%93%BE%E4%B8%8D%E7%AD%89%E4%BA%8E%E4%B8%80%E4%B8%AA-gcc"><span class="toc-text">交叉编译工具链不等于一个 gcc</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%93%E8%AE%BA%E4%B8%8E%E5%8F%AF%E5%A4%8D%E7%94%A8%E8%A6%81%E7%82%B9"><span class="toc-text">结论与可复用要点</span></a></li></ol>
+    </div>
+</div>
+
+    
+</div>
+
+
+<div class="search-field" id="search-field" role="dialog" aria-modal="true" aria-label="搜索文章">
+    <div class="search-bg" id="search-bg"></div>
+    <div class="search-container">
+        <div class="search-input">
+            <button id="esc-search" type="button" aria-label="关闭搜索"><i class="icon-fanhui iconfont"></i></button>
+            <input id="search-input" type="search" placeholder="输入关键词，按 Enter 搜索" autocomplete="off"/>
+            <button id="begin-search" type="button">搜索</button>
+        </div>
+        <div class="search-result-container" id="search-result-container">
+
+        </div>
+    </div>
+</div>
+
+    </div>
+    
+    <div class="index-middle">
+        <!-- Main Content -->
+        <div class="post-container">
+    <div class="post-title">
+        CMake、Conan 与交叉编译：现代 C/C++ 构建链是怎么拼起来的
+    </div>
+
+<div class="post-meta">
+        <!-- <span class="attr">发布于：<span>2026-12-06 08:30:00</span></span> -->
+        <span class="attr">发布于：<span>2026-12-06</span></span>
+        
+        <span class="attr">标签：/
+        
+        <a class="tag" href="/tags/#CMake" title="CMake">CMake</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#Conan" title="Conan">Conan</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#交叉编译" title="交叉编译">交叉编译</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#构建系统" title="构建系统">构建系统</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#C++" title="C++">C++</a>
+        <span>/</span>
+        
+        
+        </span>
+        <span class="attr">访问：<span id="busuanzi_value_page_pv"></span>
+</span>
+</span>
+    </div>
+    <div id="toc-mobile" class="toc-article toc-mobile">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+        <button type="button" class="toc-mobile-toggle" aria-expanded="false" aria-controls="toc-mobile-list">展开</button>
+        
+    </div>
+    <div id="toc-mobile-list" class="toc-mobile-list">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#CMake-%E4%B8%8D%E7%BC%96%E8%AF%91%EF%BC%8C%E5%AE%83%E5%8F%AA%E7%BF%BB%E8%AF%91"><span class="toc-text">CMake 不编译，它只翻译</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Conan-%E8%A1%A5%E4%B8%8A%E4%BE%9D%E8%B5%96%E7%AE%A1%E7%90%86"><span class="toc-text">Conan 补上依赖管理</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E6%9D%A1%E5%B0%81%E8%A3%85%E5%91%BD%E4%BB%A4%E8%83%8C%E5%90%8E%E5%8F%91%E7%94%9F%E4%BA%86%E4%BB%80%E4%B9%88"><span class="toc-text">一条封装命令背后发生了什么</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%A4%E5%8F%89%E7%BC%96%E8%AF%91%EF%BC%9A%E5%9C%A8-A-%E4%B8%8A%E7%BC%96%EF%BC%8C%E5%9C%A8-B-%E4%B8%8A%E8%B7%91"><span class="toc-text">交叉编译：在 A 上编，在 B 上跑</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#target-triple%EF%BC%9A%E4%BA%A7%E7%89%A9%E7%9A%84%E8%BA%AB%E4%BB%BD%E8%AF%81"><span class="toc-text">target triple：产物的身份证</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%A4%E5%8F%89%E7%BC%96%E8%AF%91%E5%B7%A5%E5%85%B7%E9%93%BE%E4%B8%8D%E7%AD%89%E4%BA%8E%E4%B8%80%E4%B8%AA-gcc"><span class="toc-text">交叉编译工具链不等于一个 gcc</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%93%E8%AE%BA%E4%B8%8E%E5%8F%AF%E5%A4%8D%E7%94%A8%E8%A6%81%E7%82%B9"><span class="toc-text">结论与可复用要点</span></a></li></ol>
+    </div>
+</div>
+
+    <div class="post-content ">
+        <p>写一个文件，一条 <code>gcc hello.c -o hello</code> 就够了。但真实工程有成千上万个源文件，文件之间有依赖关系，A 依赖 B，就得先编 B；还有不同的头文件搜索路径、宏开关、链接库。手动敲 gcc 命令会很快失控。构建工具就是来收拾这件事的。</p>
+<span id="more"></span>
+
+<h2 id="CMake-不编译，它只翻译"><a href="#CMake-不编译，它只翻译" class="headerlink" title="CMake 不编译，它只翻译"></a>CMake 不编译，它只翻译</h2><p>CMake 最容易误解的一点是：它本身不编译代码。它读的是 <code>CMakeLists.txt</code> 里的高级描述，然后把它翻译成底层能执行的 Makefile 或 Ninja 文件。真正调用编译器的是后面的 make&#x2F;ninja 和 gcc。</p>
+<p>所以 CMake 的价值不是”帮你敲 gcc”，而是把”源文件、头文件路径、依赖关系、编译选项、目标产物”这些规则，用一种跨平台的写法固定下来。换一个构建环境，规则不用重写。</p>
+<p>没有这层翻译，构建脚本就会和编译器、平台绑死。换一个工具链，所有 gcc 命令都要改；CMake 把”我要生成哪个库、它依赖哪些源文件、头文件在哪”抽象出来，具体用哪个编译器，交给外部工具链决定。</p>
+<h2 id="Conan-补上依赖管理"><a href="#Conan-补上依赖管理" class="headerlink" title="Conan 补上依赖管理"></a>Conan 补上依赖管理</h2><p>CMake 只管”怎么编”，不管”依赖从哪来”。工程要用一个第三方库，得自己下载源码、自己编、自己配路径，很痛苦。Conan 解决的就是这一段，类比很直接：Python 有 pip，Node.js 有 npm，C&#x2F;C++ 有 Conan。</p>
+<p>它工作的方式是：你请求安装一个依赖，Conan 拿着当前的编译配置去服务器问，有没有符合这个平台、架构、编译器和选项的预编译二进制包。有就直接下载解压到本地缓存；没有就按 recipe 现场构建。</p>
+<p>Recipe 是一个包的”说明书”，通常写成 <code>conanfile.py</code>，定义它怎么构建、依赖谁。<code>conandata.yml</code> 则描述源码从哪下载、打什么补丁、依赖哪些包。关键点是：<strong>编译配置本身就是包身份的一部分</strong>。同一个库，给 x86 编和给 ARM 编，开不开某个特性，产出的二进制都不一样，不能混用。</p>
+<p>交叉编译时，Conan 还要知道目标平台。它会区分”在什么机器上构建”和”给什么机器使用”，两者不一致时，依赖也要按目标平台准备。否则拿到的是宿主机的包，链接阶段才发现架构不对。</p>
+<h2 id="一条封装命令背后发生了什么"><a href="#一条封装命令背后发生了什么" class="headerlink" title="一条封装命令背后发生了什么"></a>一条封装命令背后发生了什么</h2><p>很多团队会把 CMake、Conan 和容器封装成一条命令。敲下去之后，内部大致是这条链：</p>
+<ol>
+<li>用 Docker 拉起标准编译环境，不用每个人自己装工具链；</li>
+<li>Conan 解析依赖树，下载或构建依赖包；</li>
+<li>CMake 生成构建脚本；</li>
+<li>make&#x2F;gcc 真正编译；</li>
+<li>打包成软件包或磁盘映像。</li>
+</ol>
+<p>这条链里，Docker 解决的是”环境一致”，Conan 解决的是”依赖一致”，CMake 解决的是”构建规则一致”。三者叠起来，才能让同一份代码在不同机器上产出可复现的结果。这一步听起来只是省事，实际是在消除”我机器上能编”这类问题。</p>
+<h2 id="交叉编译：在-A-上编，在-B-上跑"><a href="#交叉编译：在-A-上编，在-B-上跑" class="headerlink" title="交叉编译：在 A 上编，在 B 上跑"></a>交叉编译：在 A 上编，在 B 上跑</h2><p>交叉编译的定义一句话：在 A 平台上编译，产物在 B 平台上运行。</p>
+<ul>
+<li>本地编译（native）：x86 上编，x86 上跑。</li>
+<li>交叉编译（cross）：x86 上编，ARM 上跑。嵌入式场景基本都是这一种。</li>
+</ul>
+<p>为什么不在板子上直接编？板子太弱，主机太强。你不会在手机上编译 App，而是在 PC 上编好，再把安装包装进手机。嵌入式板子也是一样，编译放在开发机上，产物再推过去。</p>
+<h2 id="target-triple：产物的身份证"><a href="#target-triple：产物的身份证" class="headerlink" title="target triple：产物的身份证"></a>target triple：产物的身份证</h2><p>GNU 工具链用 target triple 标识”产物给谁用”。以 <code>aarch64-linux-gnu-gcc</code> 为例：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">aarch64-linux-gnu-gcc</span><br><span class="line">   │       │     └── gnu ：使用 GNU C 库（glibc）</span><br><span class="line">   │       └──────── linux：目标系统是 Linux</span><br><span class="line">   └──────────────── aarch64：目标 CPU 是 ARM 64 位</span><br></pre></td></tr></table></figure>
+
+<table>
+<thead>
+<tr>
+<th>命令</th>
+<th>产物给谁跑</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>gcc</code>（默认，实际是 x86_64-linux-gnu-gcc）</td>
+<td>x86 主机</td>
+</tr>
+<tr>
+<td><code>aarch64-linux-gnu-gcc</code></td>
+<td>ARM 板子</td>
+</tr>
+</tbody></table>
+<p>名字里的每一段都不是装饰。CPU 架构错了，指令集就不兼容；操作系统错了，系统调用和 ABI 可能对不上；C 库错了，链接阶段就会出问题。看到一条交叉编译命令，先把这三段读一遍，很多”编过了但跑不起来”的问题就能提前发现。</p>
+<p>CMake 做交叉编译时，通常还要一份 toolchain 文件，把编译器前缀、sysroot、目标系统写进去。这样 CMake 才知道去调 <code>aarch64-linux-gnu-gcc</code>，而不是默认的 <code>gcc</code>。</p>
+<h2 id="交叉编译工具链不等于一个-gcc"><a href="#交叉编译工具链不等于一个-gcc" class="headerlink" title="交叉编译工具链不等于一个 gcc"></a>交叉编译工具链不等于一个 gcc</h2><p>一套完整的工具链至少包含：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">编译器（gcc）</span><br><span class="line">+ 汇编器 / 链接器（as / ld，合称 binutils）</span><br><span class="line">+ C 库（glibc 或其他实现）</span><br><span class="line">+ 头文件（sysroot）</span><br></pre></td></tr></table></figure>
+
+<p>最容易踩的坑是 sysroot。链接时用的库必须是目标架构的版本。拿 x86 的 glibc 去链接 ARM 程序，会报 <code>incompatible architecture</code>。sysroot 就是目标系统的迷你根文件系统，里面放着目标架构的头文件和库，交叉编译器通过它找到正确的依赖。</p>
+<p>产物是纯 ARM 机器码，在 x86 上直接跑会报 <code>Exec format error</code>，必须推到板子上执行。可以用 <code>file</code> 或 <code>readelf</code> 先确认架构，省得上板后才发现推错了版本。</p>
+<p>两个常用选项也值得记住：</p>
+<ul>
+<li><code>-static</code>：静态链接，把库打包进二进制，避免目标板缺动态库跑不起来。</li>
+<li><code>-lpthread</code>：链接线程库，多核测试里常用。</li>
+</ul>
+<p>静态链接的代价是二进制变大，多个程序重复带库；动态链接省空间，但目标板必须齐依赖。嵌入式里怎么选，取决于升级方式和磁盘空间。</p>
+<h2 id="结论与可复用要点"><a href="#结论与可复用要点" class="headerlink" title="结论与可复用要点"></a>结论与可复用要点</h2><p>现代 C&#x2F;C++ 构建链可以拆成三层：Conan 管依赖从哪来，CMake 管怎么编，交叉工具链管产物给谁跑。三者都固定住，构建才可复现。工具链不是越新越好，和目标平台匹配才是。</p>
+<p>排查构建问题时，也按这个顺序问：依赖的包是不是目标架构的？CMake 生成的规则有没有用错工具链？sysroot 里的头文件和库是不是目标系统的？构建链的每一层都可能”看起来成功、实际用错”，所以每一步都要能验证。大部分”本地能编、板上跑不了”的问题，答案都在这三层里。</p>
+
+        
+        <br />
+        
+    </div>
+</div>
+
+    </div>
+</div>
+
+<footer class="footer">
+    <ul class="list-inline text-center">
+        
+
+        
+
+        
+
+        
+
+        
+
+    </ul>
+
+    
+
+    <div class="footer-bottom">
+        <span class="footer-stats">
+            <span class="footer-stat" title="总访问量">
+                <span class="footer-stat-value" id="busuanzi_value_site_pv"></span>
+                <span class="footer-stat-label">次访问</span>
+            </span>
+            <span class="footer-stat-divider"></span>
+            <span class="footer-stat" title="访客数">
+                <span class="footer-stat-value" id="busuanzi_value_site_uv"></span>
+                <span class="footer-stat-label">位访客</span>
+            </span>
+        </span>
+        <span class="footer-copyright">
+            由 <a target="_blank" rel="noopener" href="https://hexo.io/">Hexo</a> 强力驱动 · 主题 <a target="_blank" rel="noopener" href="https://github.com/wu3227834/hexo-theme-aerlume">Aerlume</a>
+        </span>
+    </div>
+</footer>
+
+
+
+<script>
+    // We expose some of the variables needed by the front end
+    window.hexo_search_path = "search.json"
+    window.hexo_root = "/"
+    window.isPost = true
+</script>
+
+<script src="/js/index.js"></script>
+
+
+<!-- 不蒜子统计 - 异步加载 -->
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+
+<!-- 代码复制 / 查看源码 - 按需延迟加载（自包含，无外部依赖） -->
+<script>
+(function() {
+    function loadClipboard() {
+        if (document.querySelector('.highlight')) {
+            var s = document.createElement('script');
+            s.src = '/js/clipboard.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadClipboard);
+    } else {
+        loadClipboard();
+    }
+})();
+</script>
+
+<!-- 图片灯箱 - 按需加载 -->
+
+<script>
+(function() {
+    function loadLightbox() {
+        var container = document.querySelector('.post-content') || document.querySelector('.index-middle');
+        if (container && container.querySelector('img')) {
+            var s = document.createElement('script');
+            s.src = '/js/lightbox.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadLightbox);
+    } else {
+        loadLightbox();
+    }
+})();
+</script>
+
+
+<!-- 评论系统 - giscus -->
+
+
+</body>
+</html>

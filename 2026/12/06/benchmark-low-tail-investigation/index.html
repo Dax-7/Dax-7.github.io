@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang=zh-CN>
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- SEO：canonical 防重复内容 -->
+    <link rel="canonical" href="http://dax-7.github.io/2026/12/06/benchmark-low-tail-investigation/">
+
+    <!-- SEO：聚合页 noindex,follow 避免稀释主文章权重 -->
+    
+
+    <!-- SEO：description / keywords -->
+    <meta name="description" content="同一条压测命令跑几百次，大多数结果一致，少数明显偏低。均值和中位数都正常，问题只藏在低尾里。这篇从 top 的 task/core 两个字段入手，区分&amp;quot;核没活干&amp;quot;和&amp;quot;核被别的吃掉了&amp;quot;。">
+    <meta name="keywords" content="Embedded Linux, Edge AI, C++, Linux，Jetson, NXP">
+
+    <!-- SEO：Open Graph -->
+    <meta property="og:title" content="压测结果偶尔偏低：从均值到低尾的排查方法 | Dax&amp;#39;s Tech Blog">
+    <meta property="og:description" content="同一条压测命令跑几百次，大多数结果一致，少数明显偏低。均值和中位数都正常，问题只藏在低尾里。这篇从 top 的 task/core 两个字段入手，区分&amp;quot;核没活干&amp;quot;和&amp;quot;核被别的吃掉了&amp;quot;。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="http://dax-7.github.io/2026/12/06/benchmark-low-tail-investigation/">
+    <meta property="og:site_name" content="Dax&#39;s Tech Blog">
+    <meta property="og:locale" content="zh_CN">
+    
+    <meta property="article:author" content="Dax">
+    <meta property="article:published_time" content="2026-12-06T02:00:00.000Z">
+    
+    
+
+    <!-- SEO：Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="压测结果偶尔偏低：从均值到低尾的排查方法 | Dax&amp;#39;s Tech Blog">
+    <meta name="twitter:description" content="同一条压测命令跑几百次，大多数结果一致，少数明显偏低。均值和中位数都正常，问题只藏在低尾里。这篇从 top 的 task/core 两个字段入手，区分&amp;quot;核没活干&amp;quot;和&amp;quot;核被别的吃掉了&amp;quot;。">
+
+    <!-- RSS 订阅 -->
+    <link rel="alternate" type="application/rss+xml" title="Dax&#39;s Tech Blog" href="/atom.xml">
+
+    <!-- 分页 prev/next 信号 -->
+    
+    <link rel="prev" href="http://dax-7.github.io/">
+    
+    
+    <link rel="next" href="http://dax-7.github.io/">
+    
+
+    <link rel="shortcut icon" href="/img/favicon.ico">
+
+    <title>压测结果偶尔偏低：从均值到低尾的排查方法 | Dax&#39;s Tech Blog</title>
+
+    <!-- JSON-LD 结构化数据 -->
+    
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "http://dax-7.github.io/2026/12/06/benchmark-low-tail-investigation/"
+      },
+      "headline": "压测结果偶尔偏低：从均值到低尾的排查方法",
+      "description": "同一条压测命令跑几百次，大多数结果一致，少数明显偏低。均值和中位数都正常，问题只藏在低尾里。这篇从 top 的 task/core 两个字段入手，区分\"核没活干\"和\"核被别的吃掉了\"。",
+      "author": {
+        "@type": "Person",
+        "name": "Dax"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Dax&#39;s Tech Blog"
+      },
+      "datePublished": "2026-12-06T02:00:00.000Z"
+    }
+    </script>
+    
+
+    <!-- 资源提示：提前建立连接 -->
+    <link rel="preconnect" href="https://at.alicdn.com" crossorigin>
+    <link rel="dns-prefetch" href="//busuanzi.ibruce.info">
+
+    <!-- 关键 CSS：主样式同步加载 -->
+    
+<link rel="stylesheet" href="/css/aerlume.css">
+
+
+    <style>@font-face{font-family:'Aerlume Local';src:url('/fonts/TsangerYuYangT_W03_W03.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}:root{--aerlume-local-font:'Aerlume Local'}</style>
+
+    <!-- iconfont 异步加载 -->
+    <link rel="preload" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css"></noscript>
+
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+<body>
+
+<div class="site-nav-toggle" id="site-nav-toggle">
+    <button type="button" aria-controls="nav-content" aria-expanded="false" aria-label="打开站点导航">
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+    </button>
+</div>
+
+<div class="index-about">
+    <i> 随便记记 </i>
+</div>
+
+<div class="index-about-mobile">
+    <i>随便记记</i>
+</div>
+
+<div class="index-container">
+    
+    <div class="index-left is-collapsed">
+        <div class="nav is-collapsed" id="nav">
+    <button class="nav-toggle-btn" id="nav-toggle-btn" title="展开导航">
+        <svg class="nav-toggle-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+        <svg class="nav-toggle-icon-collapse" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <line x1="8" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="18" x2="20" y2="18"></line>
+        </svg>
+    </button>
+    <div class="avatar-name">
+        
+        <div class="avatar radius">
+            <img src="/img/makima_head.png" />
+        </div>
+        
+        <div class="name">
+            <i>Dax</i>
+        </div>
+    </div>
+    <div class="contents" id="nav-content" aria-label="站点导航">
+        <ul>
+            <li >
+                <a href="/">
+                    <i class="iconfont icon-shouye1"></i>
+                    <span>主页</span>
+                </a>
+            </li>
+            <li >
+                <a href="/tags">
+                    <i class="iconfont icon-biaoqian1"></i>
+                    <span>标签</span>
+                </a>
+            </li>
+            <li >
+                <a href="/archives">
+                    <i class="iconfont icon-guidang2"></i>
+                    <span>存档</span>
+                </a>
+            </li>
+            <li >
+                <a href="/about/">
+                    <i class="iconfont icon-guanyu2"></i>
+                    <span>关于</span>
+                </a>
+            </li>
+            
+            <li>
+                <button id="search" type="button" aria-label="搜索文章" aria-haspopup="dialog">
+                    <i class="iconfont icon-sousuo1"></i>
+                    <span>搜索</span>
+                </button>
+            </li>
+            
+        </ul>
+    </div>
+    
+        <div id="toc" class="toc-article">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+    </div>
+    <div id="" class="">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%8E%B0%E8%B1%A1%E4%B8%8D%E6%98%AF%E2%80%9D%E6%95%B4%E4%BD%93%E5%8F%98%E6%85%A2%E2%80%9D%EF%BC%8C%E6%98%AF%E2%80%9D%E5%8D%95%E6%A0%B8%E6%8E%89%E9%98%9F%E2%80%9D"><span class="toc-text">现象不是”整体变慢”，是”单核掉队”</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%B3%E9%94%AE%E5%88%86%E5%8F%89%EF%BC%9A%E6%A0%B8%E6%98%AF%E2%80%9D%E6%B2%A1%E6%B4%BB%E5%B9%B2%E2%80%9D%E8%BF%98%E6%98%AF%E2%80%9D%E8%A2%AB%E5%88%AB%E7%9A%84%E5%90%83%E6%8E%89%E4%BA%86%E2%80%9D"><span class="toc-text">关键分叉：核是”没活干”还是”被别的吃掉了”</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%A4%E7%A7%8D%E8%A7%A3%E9%87%8A%EF%BC%8C%E5%88%86%E5%88%AB%E9%9C%80%E8%A6%81%E4%BB%80%E4%B9%88%E8%AF%81%E6%8D%AE"><span class="toc-text">两种解释，分别需要什么证据</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%96%B9%E6%B3%95%E4%B8%8A%E7%9A%84%E6%94%B6%E8%8E%B7"><span class="toc-text">方法上的收获</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%95%99%E7%BB%99%E8%AE%A8%E8%AE%BA%E7%9A%84%EF%BC%8C%E6%98%AF%E4%B8%80%E4%B8%AA%E6%98%8E%E7%A1%AE%E7%9A%84%E6%9C%AA%E8%A7%A3%E7%82%B9"><span class="toc-text">留给讨论的，是一个明确的未解点</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%93%E8%AE%BA%E4%B8%8E%E5%8F%AF%E5%A4%8D%E7%94%A8%E8%A6%81%E7%82%B9"><span class="toc-text">结论与可复用要点</span></a></li></ol>
+    </div>
+</div>
+
+    
+</div>
+
+
+<div class="search-field" id="search-field" role="dialog" aria-modal="true" aria-label="搜索文章">
+    <div class="search-bg" id="search-bg"></div>
+    <div class="search-container">
+        <div class="search-input">
+            <button id="esc-search" type="button" aria-label="关闭搜索"><i class="icon-fanhui iconfont"></i></button>
+            <input id="search-input" type="search" placeholder="输入关键词，按 Enter 搜索" autocomplete="off"/>
+            <button id="begin-search" type="button">搜索</button>
+        </div>
+        <div class="search-result-container" id="search-result-container">
+
+        </div>
+    </div>
+</div>
+
+    </div>
+    
+    <div class="index-middle">
+        <!-- Main Content -->
+        <div class="post-container">
+    <div class="post-title">
+        压测结果偶尔偏低：从均值到低尾的排查方法
+    </div>
+
+<div class="post-meta">
+        <!-- <span class="attr">发布于：<span>2026-12-06 10:00:00</span></span> -->
+        <span class="attr">发布于：<span>2026-12-06</span></span>
+        
+        <span class="attr">标签：/
+        
+        <a class="tag" href="/tags/#Linux" title="Linux">Linux</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#性能测试" title="性能测试">性能测试</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#压测" title="压测">压测</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#虚拟化" title="虚拟化">虚拟化</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#排查" title="排查">排查</a>
+        <span>/</span>
+        
+        
+        </span>
+        <span class="attr">访问：<span id="busuanzi_value_page_pv"></span>
+</span>
+</span>
+    </div>
+    <div id="toc-mobile" class="toc-article toc-mobile">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+        <button type="button" class="toc-mobile-toggle" aria-expanded="false" aria-controls="toc-mobile-list">展开</button>
+        
+    </div>
+    <div id="toc-mobile-list" class="toc-mobile-list">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%8E%B0%E8%B1%A1%E4%B8%8D%E6%98%AF%E2%80%9D%E6%95%B4%E4%BD%93%E5%8F%98%E6%85%A2%E2%80%9D%EF%BC%8C%E6%98%AF%E2%80%9D%E5%8D%95%E6%A0%B8%E6%8E%89%E9%98%9F%E2%80%9D"><span class="toc-text">现象不是”整体变慢”，是”单核掉队”</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%B3%E9%94%AE%E5%88%86%E5%8F%89%EF%BC%9A%E6%A0%B8%E6%98%AF%E2%80%9D%E6%B2%A1%E6%B4%BB%E5%B9%B2%E2%80%9D%E8%BF%98%E6%98%AF%E2%80%9D%E8%A2%AB%E5%88%AB%E7%9A%84%E5%90%83%E6%8E%89%E4%BA%86%E2%80%9D"><span class="toc-text">关键分叉：核是”没活干”还是”被别的吃掉了”</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%A4%E7%A7%8D%E8%A7%A3%E9%87%8A%EF%BC%8C%E5%88%86%E5%88%AB%E9%9C%80%E8%A6%81%E4%BB%80%E4%B9%88%E8%AF%81%E6%8D%AE"><span class="toc-text">两种解释，分别需要什么证据</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%96%B9%E6%B3%95%E4%B8%8A%E7%9A%84%E6%94%B6%E8%8E%B7"><span class="toc-text">方法上的收获</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%95%99%E7%BB%99%E8%AE%A8%E8%AE%BA%E7%9A%84%EF%BC%8C%E6%98%AF%E4%B8%80%E4%B8%AA%E6%98%8E%E7%A1%AE%E7%9A%84%E6%9C%AA%E8%A7%A3%E7%82%B9"><span class="toc-text">留给讨论的，是一个明确的未解点</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%93%E8%AE%BA%E4%B8%8E%E5%8F%AF%E5%A4%8D%E7%94%A8%E8%A6%81%E7%82%B9"><span class="toc-text">结论与可复用要点</span></a></li></ol>
+    </div>
+</div>
+
+    <div class="post-content ">
+        <p>同一条压测命令，同一套镜像，同一台机器，重复跑几百次，绝大多数结果高度一致，只有少数明显偏低。均值和中位数都正常，问题只在尾部。这种时候，盯着平均值看是找不到答案的，得把最差的那一份捞出来，逐秒回看。</p>
+<span id="more"></span>
+
+<p>这次压测用的是 4 vCPU 虚拟机，4 个 worker 各占一个核，用 int64 整型运算持续打满 60 秒。跑完看 bogo ops（完成的运算次数，越大越好），同时挂一个监控脚本，每秒抓一次 top 头部，记录四核的瞬时占用。每次压测都会留下一条 60 多帧的逐秒曲线，以及当帧的进程快照。</p>
+<h2 id="现象不是”整体变慢”，是”单核掉队”"><a href="#现象不是”整体变慢”，是”单核掉队”" class="headerlink" title="现象不是”整体变慢”，是”单核掉队”"></a>现象不是”整体变慢”，是”单核掉队”</h2><p>低值不是一次性的偶发，几种形态在不同批次里反复出现：</p>
+<ul>
+<li><strong>整体有拖尾</strong>：最差样本比中位数低一成以上，分布不是中间厚两边薄，而是明显往低的一侧拖出一条长尾。</li>
+<li><strong>单核掉队</strong>：四个核里总有三核贴着满负荷，只有一核长时间处在低位。四核一起降低的情况反而少见。</li>
+<li><strong>掉队有时间结构</strong>：不是全程均匀地低。常见的是前面一段时间一直低，到某个时刻突然拉满并保持到最后。</li>
+<li><strong>掉队位置会变</strong>：不同样本里掉队落在不同的核上，不是固定某一个核有问题。</li>
+</ul>
+<p>这四条放在一起，基本可以排除”某个核坏了”这种静态原因。更像是调度或资源分配在某个时间段没把活派过去。</p>
+<h2 id="关键分叉：核是”没活干”还是”被别的吃掉了”"><a href="#关键分叉：核是”没活干”还是”被别的吃掉了”" class="headerlink" title="关键分叉：核是”没活干”还是”被别的吃掉了”"></a>关键分叉：核是”没活干”还是”被别的吃掉了”</h2><p>新版 top 的每核头部多了两个字段：<code>task</code> 是该核上任务（进程）的占用率，<code>core</code> 是该核的总忙碌率，包含中断、软中断和内核态。正常情况 <code>core &gt;= task</code>，差值就是非任务开销。</p>
+<p>拿掉队时段的数据对照：<code>task</code> 均值约 8%，<code>core</code> 均值约 7%，<code>core</code> 反而略低于 <code>task</code>，两条曲线的相关系数接近 1。</p>
+<p>结论很明确：<strong>这个核是真的空闲，不是被中断或内核态占走了算力</strong>。问题不在”开销大”，而在”没派活”。</p>
+<p>这一步是整个排查的分叉点。如果不区分这两个字段，只看到”核占用低”这个现象，很容易往中断风暴、软中断单核化、内核态自旋这些方向去查，而方向全是错的。</p>
+<h2 id="两种解释，分别需要什么证据"><a href="#两种解释，分别需要什么证据" class="headerlink" title="两种解释，分别需要什么证据"></a>两种解释，分别需要什么证据</h2><p>guest 内部观察到某个核持续 idle，只有两种解释。</p>
+<p><strong>第一种，没有可运行的任务。</strong> 调度器把负载集中到了其他核上，这个核的 runqueue 确实是空的。可能来自 CPU 亲和性设置、cgroup 配额限制，或者调度器的负载均衡没有及时把任务迁过来。</p>
+<p><strong>第二种，有任务但没有时间片。</strong> vCPU 想要被调度，但 host 没有给它物理 CPU 时间，guest 里看到的就只是 idle。虚拟化环境下，这一类问题在 guest 内部完全看不出来。</p>
+<p>要分开这两种情况，需要补的观测项包括：<code>/proc/stat</code> 里每个 vCPU 的 steal 时间、<code>/proc/interrupts</code> 是否集中在别的核、cgroup 的 <code>cpu.max</code>、压测进程的亲和性设置，以及所有 vCPU 是否都在线。</p>
+<p>如果 guest 里所有 vCPU 都在线，steal 时间也不高，那更可能是 guest 调度没把任务迁过来；如果 steal 明显，或者 vCPU 被 host 限流，那就是 host 没给时间片。哪一边的数据都拿不到时，不要硬下结论。</p>
+<p>可以基本排除的：降频和温度，因为其余三核稳定满速；内存压力，因为峰值远未打满；压测本身写错了，因为同一条命令在别的批次能跑满。</p>
+<h2 id="方法上的收获"><a href="#方法上的收获" class="headerlink" title="方法上的收获"></a>方法上的收获</h2><ul>
+<li><strong>口径先对齐，再谈结论。</strong> top 改了输出格式、多了一个字段，第一件事是确认哪个字段和旧口径等价，而不是直接拿新字段重算一遍。用几个独立统计交叉验证之后，才敢下判断。</li>
+<li><strong>看分布的低尾，而不是均值。</strong> 几百个样本里问题只出现在少数几个，均值和中位数全都正常，只有尾部能看出来。</li>
+<li><strong>看逐秒序列，区分”没起来”和”丢了”。</strong> 同样是低占用，全程低和”前半段低、后半段满”指向完全不同的原因。</li>
+<li><strong>结构性损失不要当噪声。</strong> 四核里丢一核，理论吞吐损失约四分之一，实测掉了约一成。这个量级不该被归到正常波动里。</li>
+</ul>
+<h2 id="留给讨论的，是一个明确的未解点"><a href="#留给讨论的，是一个明确的未解点" class="headerlink" title="留给讨论的，是一个明确的未解点"></a>留给讨论的，是一个明确的未解点</h2><p>现在能确定的只到”这个核空闲”这一层。是 guest 调度没有派活，还是 host 没有给时间片，需要 host 侧的数据才能分开。</p>
+<p>带着这个明确的未解点去讨论，比笼统地说”压测结果不稳定”有效得多。前者能直接指向下一组要采的数据，后者只会让讨论在原地打转。</p>
+<h2 id="结论与可复用要点"><a href="#结论与可复用要点" class="headerlink" title="结论与可复用要点"></a>结论与可复用要点</h2><p>压测低值排查，先别急着怀疑算法或硬件。把低尾样本捞出来，对齐指标口径，看逐秒曲线，再区分”没活干”和”没时间片”。低尾样本往往比均值更有信息量，先固定观察口径，再决定查哪一层，能省掉很多来回。</p>
+<p><code>task</code> 和 <code>core</code> 这种字段差异，看起来只是 top 换了显示格式，实际决定了你往哪个方向查。指标口径没对齐，后面的分析越努力，错得越远。</p>
+
+        
+        <br />
+        
+    </div>
+</div>
+
+    </div>
+</div>
+
+<footer class="footer">
+    <ul class="list-inline text-center">
+        
+
+        
+
+        
+
+        
+
+        
+
+    </ul>
+
+    
+
+    <div class="footer-bottom">
+        <span class="footer-stats">
+            <span class="footer-stat" title="总访问量">
+                <span class="footer-stat-value" id="busuanzi_value_site_pv"></span>
+                <span class="footer-stat-label">次访问</span>
+            </span>
+            <span class="footer-stat-divider"></span>
+            <span class="footer-stat" title="访客数">
+                <span class="footer-stat-value" id="busuanzi_value_site_uv"></span>
+                <span class="footer-stat-label">位访客</span>
+            </span>
+        </span>
+        <span class="footer-copyright">
+            由 <a target="_blank" rel="noopener" href="https://hexo.io/">Hexo</a> 强力驱动 · 主题 <a target="_blank" rel="noopener" href="https://github.com/wu3227834/hexo-theme-aerlume">Aerlume</a>
+        </span>
+    </div>
+</footer>
+
+
+
+<script>
+    // We expose some of the variables needed by the front end
+    window.hexo_search_path = "search.json"
+    window.hexo_root = "/"
+    window.isPost = true
+</script>
+
+<script src="/js/index.js"></script>
+
+
+<!-- 不蒜子统计 - 异步加载 -->
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+
+<!-- 代码复制 / 查看源码 - 按需延迟加载（自包含，无外部依赖） -->
+<script>
+(function() {
+    function loadClipboard() {
+        if (document.querySelector('.highlight')) {
+            var s = document.createElement('script');
+            s.src = '/js/clipboard.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadClipboard);
+    } else {
+        loadClipboard();
+    }
+})();
+</script>
+
+<!-- 图片灯箱 - 按需加载 -->
+
+<script>
+(function() {
+    function loadLightbox() {
+        var container = document.querySelector('.post-content') || document.querySelector('.index-middle');
+        if (container && container.querySelector('img')) {
+            var s = document.createElement('script');
+            s.src = '/js/lightbox.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadLightbox);
+    } else {
+        loadLightbox();
+    }
+})();
+</script>
+
+
+<!-- 评论系统 - giscus -->
+
+
+</body>
+</html>
