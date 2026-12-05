@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang=zh-CN>
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- SEO：canonical 防重复内容 -->
+    <link rel="canonical" href="http://dax-7.github.io/2026/12/05/uds-and-doip-diagnostics/">
+
+    <!-- SEO：聚合页 noindex,follow 避免稀释主文章权重 -->
+    
+
+    <!-- SEO：description / keywords -->
+    <meta name="description" content="UDS 定义诊断说什么，DoCAN 和 DoIP 决定话怎么送过去。这篇从服务与会话讲到 ISO-TP 分段和 DoIP 的路由激活，解释同一套诊断序列为什么能换两条链路跑。">
+    <meta name="keywords" content="Embedded Linux, Edge AI, C++, Linux，Jetson, NXP">
+
+    <!-- SEO：Open Graph -->
+    <meta property="og:title" content="UDS 与 DoIP：车载诊断的&amp;quot;普通话&amp;quot;与两条承载链路 | Dax&amp;#39;s Tech Blog">
+    <meta property="og:description" content="UDS 定义诊断说什么，DoCAN 和 DoIP 决定话怎么送过去。这篇从服务与会话讲到 ISO-TP 分段和 DoIP 的路由激活，解释同一套诊断序列为什么能换两条链路跑。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="http://dax-7.github.io/2026/12/05/uds-and-doip-diagnostics/">
+    <meta property="og:site_name" content="Dax&#39;s Tech Blog">
+    <meta property="og:locale" content="zh_CN">
+    
+    <meta property="article:author" content="Dax">
+    <meta property="article:published_time" content="2026-12-05T13:00:00.000Z">
+    
+    
+
+    <!-- SEO：Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="UDS 与 DoIP：车载诊断的&amp;quot;普通话&amp;quot;与两条承载链路 | Dax&amp;#39;s Tech Blog">
+    <meta name="twitter:description" content="UDS 定义诊断说什么，DoCAN 和 DoIP 决定话怎么送过去。这篇从服务与会话讲到 ISO-TP 分段和 DoIP 的路由激活，解释同一套诊断序列为什么能换两条链路跑。">
+
+    <!-- RSS 订阅 -->
+    <link rel="alternate" type="application/rss+xml" title="Dax&#39;s Tech Blog" href="/atom.xml">
+
+    <!-- 分页 prev/next 信号 -->
+    
+    <link rel="prev" href="http://dax-7.github.io/">
+    
+    
+    <link rel="next" href="http://dax-7.github.io/">
+    
+
+    <link rel="shortcut icon" href="/img/favicon.ico">
+
+    <title>UDS 与 DoIP：车载诊断的&#34;普通话&#34;与两条承载链路 | Dax&#39;s Tech Blog</title>
+
+    <!-- JSON-LD 结构化数据 -->
+    
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "http://dax-7.github.io/2026/12/05/uds-and-doip-diagnostics/"
+      },
+      "headline": "UDS 与 DoIP：车载诊断的\"普通话\"与两条承载链路",
+      "description": "UDS 定义诊断说什么，DoCAN 和 DoIP 决定话怎么送过去。这篇从服务与会话讲到 ISO-TP 分段和 DoIP 的路由激活，解释同一套诊断序列为什么能换两条链路跑。",
+      "author": {
+        "@type": "Person",
+        "name": "Dax"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Dax&#39;s Tech Blog"
+      },
+      "datePublished": "2026-12-05T13:00:00.000Z"
+    }
+    </script>
+    
+
+    <!-- 资源提示：提前建立连接 -->
+    <link rel="preconnect" href="https://at.alicdn.com" crossorigin>
+    <link rel="dns-prefetch" href="//busuanzi.ibruce.info">
+
+    <!-- 关键 CSS：主样式同步加载 -->
+    
+<link rel="stylesheet" href="/css/aerlume.css">
+
+
+    <style>@font-face{font-family:'Aerlume Local';src:url('/fonts/TsangerYuYangT_W03_W03.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}:root{--aerlume-local-font:'Aerlume Local'}</style>
+
+    <!-- iconfont 异步加载 -->
+    <link rel="preload" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css"></noscript>
+
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+<body>
+
+<div class="site-nav-toggle" id="site-nav-toggle">
+    <button type="button" aria-controls="nav-content" aria-expanded="false" aria-label="打开站点导航">
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+    </button>
+</div>
+
+<div class="index-about">
+    <i> 随便记记 </i>
+</div>
+
+<div class="index-about-mobile">
+    <i>随便记记</i>
+</div>
+
+<div class="index-container">
+    
+    <div class="index-left is-collapsed">
+        <div class="nav is-collapsed" id="nav">
+    <button class="nav-toggle-btn" id="nav-toggle-btn" title="展开导航">
+        <svg class="nav-toggle-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+        <svg class="nav-toggle-icon-collapse" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <line x1="8" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="18" x2="20" y2="18"></line>
+        </svg>
+    </button>
+    <div class="avatar-name">
+        
+        <div class="avatar radius">
+            <img src="/img/makima_head.png" />
+        </div>
+        
+        <div class="name">
+            <i>Dax</i>
+        </div>
+    </div>
+    <div class="contents" id="nav-content" aria-label="站点导航">
+        <ul>
+            <li >
+                <a href="/">
+                    <i class="iconfont icon-shouye1"></i>
+                    <span>主页</span>
+                </a>
+            </li>
+            <li >
+                <a href="/tags">
+                    <i class="iconfont icon-biaoqian1"></i>
+                    <span>标签</span>
+                </a>
+            </li>
+            <li >
+                <a href="/archives">
+                    <i class="iconfont icon-guidang2"></i>
+                    <span>存档</span>
+                </a>
+            </li>
+            <li >
+                <a href="/about/">
+                    <i class="iconfont icon-guanyu2"></i>
+                    <span>关于</span>
+                </a>
+            </li>
+            
+            <li>
+                <button id="search" type="button" aria-label="搜索文章" aria-haspopup="dialog">
+                    <i class="iconfont icon-sousuo1"></i>
+                    <span>搜索</span>
+                </button>
+            </li>
+            
+        </ul>
+    </div>
+    
+        <div id="toc" class="toc-article">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+    </div>
+    <div id="" class="">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#UDS%EF%BC%9A%E4%B8%80%E4%BB%BD%E8%AF%B7%E6%B1%82-%E5%93%8D%E5%BA%94%E7%9A%84%E6%9C%8D%E5%8A%A1%E7%9B%AE%E5%BD%95"><span class="toc-text">UDS：一份请求-响应的服务目录</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#DID%EF%BC%9A%E4%B8%A4%E5%AD%97%E8%8A%82%E7%9A%84%E5%9C%B0%E5%9D%80%E7%B0%BF"><span class="toc-text">DID：两字节的地址簿</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%89%BF%E8%BD%BD%E4%B8%80%EF%BC%9ADoCAN-%E4%B8%8E-ISO-TP"><span class="toc-text">承载一：DoCAN 与 ISO-TP</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%89%BF%E8%BD%BD%E4%BA%8C%EF%BC%9ADoIP"><span class="toc-text">承载二：DoIP</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%86%99%E7%AC%AC%E4%B8%80%E6%9D%A1%E8%AF%8A%E6%96%AD%E8%84%9A%E6%9C%AC%E6%97%B6%EF%BC%8C%E5%88%86%E5%B1%82%E4%BC%9A%E8%87%AA%E5%B7%B1%E5%86%92%E5%87%BA%E6%9D%A5"><span class="toc-text">写第一条诊断脚本时，分层会自己冒出来</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%A4%E6%9D%A1%E9%93%BE%E8%B7%AF%EF%BC%8C%E4%B8%80%E5%A5%97%E8%AF%AD%E4%B9%89"><span class="toc-text">两条链路，一套语义</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E7%94%A8%E7%9A%84%E5%87%A0%E6%9D%A1"><span class="toc-text">可复用的几条</span></a></li></ol>
+    </div>
+</div>
+
+    
+</div>
+
+
+<div class="search-field" id="search-field" role="dialog" aria-modal="true" aria-label="搜索文章">
+    <div class="search-bg" id="search-bg"></div>
+    <div class="search-container">
+        <div class="search-input">
+            <button id="esc-search" type="button" aria-label="关闭搜索"><i class="icon-fanhui iconfont"></i></button>
+            <input id="search-input" type="search" placeholder="输入关键词，按 Enter 搜索" autocomplete="off"/>
+            <button id="begin-search" type="button">搜索</button>
+        </div>
+        <div class="search-result-container" id="search-result-container">
+
+        </div>
+    </div>
+</div>
+
+    </div>
+    
+    <div class="index-middle">
+        <!-- Main Content -->
+        <div class="post-container">
+    <div class="post-title">
+        UDS 与 DoIP：车载诊断的&quot;普通话&quot;与两条承载链路
+    </div>
+
+<div class="post-meta">
+        <!-- <span class="attr">发布于：<span>2026-12-05 21:00:00</span></span> -->
+        <span class="attr">发布于：<span>2026-12-05</span></span>
+        
+        <span class="attr">标签：/
+        
+        <a class="tag" href="/tags/#车载网络" title="车载网络">车载网络</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#UDS" title="UDS">UDS</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#DoIP" title="DoIP">DoIP</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#ISO-TP" title="ISO-TP">ISO-TP</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#车载诊断" title="车载诊断">车载诊断</a>
+        <span>/</span>
+        
+        
+        </span>
+        <span class="attr">访问：<span id="busuanzi_value_page_pv"></span>
+</span>
+</span>
+    </div>
+    <div id="toc-mobile" class="toc-article toc-mobile">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+        <button type="button" class="toc-mobile-toggle" aria-expanded="false" aria-controls="toc-mobile-list">展开</button>
+        
+    </div>
+    <div id="toc-mobile-list" class="toc-mobile-list">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#UDS%EF%BC%9A%E4%B8%80%E4%BB%BD%E8%AF%B7%E6%B1%82-%E5%93%8D%E5%BA%94%E7%9A%84%E6%9C%8D%E5%8A%A1%E7%9B%AE%E5%BD%95"><span class="toc-text">UDS：一份请求-响应的服务目录</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#DID%EF%BC%9A%E4%B8%A4%E5%AD%97%E8%8A%82%E7%9A%84%E5%9C%B0%E5%9D%80%E7%B0%BF"><span class="toc-text">DID：两字节的地址簿</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%89%BF%E8%BD%BD%E4%B8%80%EF%BC%9ADoCAN-%E4%B8%8E-ISO-TP"><span class="toc-text">承载一：DoCAN 与 ISO-TP</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%89%BF%E8%BD%BD%E4%BA%8C%EF%BC%9ADoIP"><span class="toc-text">承载二：DoIP</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%86%99%E7%AC%AC%E4%B8%80%E6%9D%A1%E8%AF%8A%E6%96%AD%E8%84%9A%E6%9C%AC%E6%97%B6%EF%BC%8C%E5%88%86%E5%B1%82%E4%BC%9A%E8%87%AA%E5%B7%B1%E5%86%92%E5%87%BA%E6%9D%A5"><span class="toc-text">写第一条诊断脚本时，分层会自己冒出来</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%A4%E6%9D%A1%E9%93%BE%E8%B7%AF%EF%BC%8C%E4%B8%80%E5%A5%97%E8%AF%AD%E4%B9%89"><span class="toc-text">两条链路，一套语义</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E7%94%A8%E7%9A%84%E5%87%A0%E6%9D%A1"><span class="toc-text">可复用的几条</span></a></li></ol>
+    </div>
+</div>
+
+    <div class="post-content ">
+        <p>测一个 ECU 有没有故障，插上诊断仪读一下就行。但车上的诊断远不止读故障码：读软硬件版本、写配置、跑自检、擦 Flash、传镜像，全是同一套协议在支撑。一台车里几十个 ECU，可能来自十几家供应商，诊断仪却只有一套界面和一根线。能让它们说同一种话的，是 UDS。</p>
+<span id="more"></span>
+
+<p>UDS 本身不负责”话怎么送到”。它只规定说什么、怎么回、出错怎么拒绝。真正把字节送进 ECU 的，是另一层：承载。老车走 CAN，现代的中央计算平台走以太网。同一套诊断序列能在两条链路上跑，这个分层是理解车载诊断的起点。</p>
+<h2 id="UDS：一份请求-响应的服务目录"><a href="#UDS：一份请求-响应的服务目录" class="headerlink" title="UDS：一份请求-响应的服务目录"></a>UDS：一份请求-响应的服务目录</h2><p>诊断永远是诊断仪问、ECU 答。请求的第一个字节是服务 ID（SID）；正响应把 SID 加 0x40 回过来。<code>22</code> 读数据，成功的响应就是 <code>62</code> 开头。失败则返回否定响应：<code>7F</code> + 原 SID + 一个 NRC，告诉你为什么拒绝。</p>
+<p>常用服务就这么几个：</p>
+<table>
+<thead>
+<tr>
+<th>服务</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>10</code></td>
+<td>会话切换：默认 &#x2F; 扩展 &#x2F; 编程</td>
+</tr>
+<tr>
+<td><code>27</code></td>
+<td>安全访问，seed&#x2F;key 解锁</td>
+</tr>
+<tr>
+<td><code>22</code></td>
+<td>按 DID 读数据</td>
+</tr>
+<tr>
+<td><code>2E</code></td>
+<td>按 DID 写数据</td>
+</tr>
+<tr>
+<td><code>31</code></td>
+<td>例程控制：擦除、自检、验签</td>
+</tr>
+<tr>
+<td><code>3E</code></td>
+<td>Tester Present，保活</td>
+</tr>
+<tr>
+<td><code>34</code> &#x2F; <code>36</code> &#x2F; <code>37</code></td>
+<td>请求下载 &#x2F; 传数据 &#x2F; 退出传输</td>
+</tr>
+</tbody></table>
+<p>前两个服务决定了 ECU 让不让你干活。上电后 ECU 在默认会话，能读的很少。要写配置、要刷写，得先切到扩展会话或编程会话。切过去还不够，写操作往往还要过安全访问：诊断仪先要一个 seed，用约定算法算出 key 回过去，ECU 验证通过才解锁。seed&#x2F;key 的算法不在标准里，各家自己定义，这也是第三方工具刷不了原厂 ECU 的原因。</p>
+<p>会话还会掉。一段时间没有请求，ECU 自动退回默认会话；刷写这种长流程里，诊断仪必须周期性发 <code>3E</code> 保活。台架上”刷到一半会话超时”，通常就是保活断了，或者中间某个节点把通道掐了。</p>
+<h2 id="DID：两字节的地址簿"><a href="#DID：两字节的地址簿" class="headerlink" title="DID：两字节的地址簿"></a>DID：两字节的地址簿</h2><p><code>22</code> 读的是 DID，数据标识符，两个字节。标准只规定格式，哪个 DID 对应什么数据由厂家分配。<code>F190</code> 在很多实现里是 VIN，硬件版本、软件版本、零件号也各占一个 DID。同一个编号在不同 ECU 上未必是同一回事，读之前得先查该 ECU 的诊断规范。</p>
+<p>读 DID 是最安全的诊断操作：只读，不改状态，最多要求先切扩展会话，拿来当第一条自测脚本很合适。典型流程就是切会话、依次读几个 DID、检查响应。如果拿到 <code>7F</code>，就看 NRC：<code>22</code> 通常是当前条件不满足，<code>25</code> 是请求顺序不对。比对着错误日志猜，直接得多。</p>
+<p>有个细节值得注意：库的封装层不一样，你拿到的东西也不一样。有的返回完整正响应，第一个字节是 <code>62</code>；有的已经把响应头剥掉，只留数据域。拿”是否以 <code>62</code> 开头”去断言，在后者上会全部误报失败。先确认手里的是完整报文还是纯数据，再写断言。</p>
+<h2 id="承载一：DoCAN-与-ISO-TP"><a href="#承载一：DoCAN-与-ISO-TP" class="headerlink" title="承载一：DoCAN 与 ISO-TP"></a>承载一：DoCAN 与 ISO-TP</h2><p>经典 CAN 一帧最多 8 字节。一个带几个字节数据的写请求，SID 加两字节 DID 再加数据就已经接近上限；刷写时动辄成百上千字节的镜像块，更不可能一帧装下。</p>
+<p>所以 CAN 上的 UDS（DoCAN）要加一层分段协议，ISO 15765-2，一般叫 ISO-TP。它定义了四种帧：</p>
+<ul>
+<li>单帧 SF：数据短，一帧结束，首字节的低 4 位是长度。</li>
+<li>首帧 FF：数据长，先发一帧告知总长度。</li>
+<li>连续帧 CF：后续数据块，靠一个 4 位序号拼起来。</li>
+<li>流控帧 FC：接收方回过来控制节奏——继续、等待、还是发太多。</li>
+</ul>
+<p>FC 里有个参数 stmin，是两帧连续帧之间的最小间隔。设小了，对端来不及处理；设大了，整包传输时间明显拉长，刷写就慢。这不是一个能抄的值，总线上有多少流量、ECU 处理能力如何，都会影响它。</p>
+<p>抓包时也一样：看到一串 <code>2x</code> 的帧，先按编号把它们拼成一条完整报文，再去查 UDS 层返回了什么。顺序错一个、中间缺一帧，拼出来的就是废数据。FC 帧在时间轴上的疏密，也能反过来告诉你当时的流控策略。</p>
+<h2 id="承载二：DoIP"><a href="#承载二：DoIP" class="headerlink" title="承载二：DoIP"></a>承载二：DoIP</h2><p>到了中央计算平台这一代，诊断主通道换成了以太网，也就是 DoIP（ISO 13400）。做的事情很直接：把 UDS 报文装进 IP 包。</p>
+<p>和 CAN 比，有几个绕不开的差别：</p>
+<ul>
+<li><strong>端口与角色</strong>：UDP 13400 做车辆发现，TCP 跑诊断。你 ping 得通、ssh 得上去的那个网口，往往同时就是诊断口。</li>
+<li><strong>路由激活</strong>：连上以后不能立刻发诊断请求，要先做一次路由激活，相当于告诉网关”我来了，给我开条路”。</li>
+<li><strong>逻辑地址</strong>：不再靠 CAN ID 区分 ECU，而是每个 ECU 一个逻辑地址。请求里带源地址和目标地址，网关查诊断路由表转发。</li>
+<li><strong>二级路由</strong>：诊断仪通常只连主控节点一个 IP。要访问挂在 CAN 上的 ECU，网关会把请求转成 DoCAN 再发出去。同一条诊断请求，前半段走以太网、后半段走 CAN，很正常。</li>
+</ul>
+<p>这也解释了一个常见误判：ping 通只说明 IP 层活着，不代表诊断链路能用。路由激活失败、逻辑地址写错、网关没起来，都会出现 ping 正常但诊断超时。</p>
+<p>网关还有一层角色差异：刷它自己时，它是被刷的 server；刷它下面的域控制器时，它是转发请求的 router。同一个节点，两种身份，排障时要分清你面对的是哪一种。</p>
+<h2 id="写第一条诊断脚本时，分层会自己冒出来"><a href="#写第一条诊断脚本时，分层会自己冒出来" class="headerlink" title="写第一条诊断脚本时，分层会自己冒出来"></a>写第一条诊断脚本时，分层会自己冒出来</h2><p>拿一个最小验证脚本练手，最容易感受到的就是这个分层。脚本要连上 ECU，通常有两套通道同时存在：一条 telnet 或 SSH 进系统执行 shell 命令，看主机名、磁盘、内核版本；另一条走 DoIP 发 UDS 请求，读 DID。前者验证”系统活着”，后者验证”诊断协议栈活着”，两件事不能互相替代。</p>
+<p>测试框架一般会把 ECU 封装成一个对象，把 shell 通道和诊断通道都挂在上面，用 session 级的 fixture 管理连接生命周期——一个用例集连一次，而不是每个用例重连一遍。另外还会有一份 ECU 配置 JSON，提供名称之类的元信息，用来和 UDS 读回来的版本做交叉验证：配置说自己是哪个版本，实际读到的又是哪个版本，对不上就是问题。</p>
+<p>这里有个容易写错的判定：读 DID 抛异常时，是 skip 还是 fail。环境没连上、对端没起来，属于测试环境问题，skip 比较合理；连上了却读不到该读的 DID，那才是产品问题，应该 fail。把这两类混在一起，报告里就会多出一堆看起来吓人、实际没意义的红。</p>
+<h2 id="两条链路，一套语义"><a href="#两条链路，一套语义" class="headerlink" title="两条链路，一套语义"></a>两条链路，一套语义</h2><p>把两条路画在一起：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">诊断仪</span><br><span class="line">  ├─ DoIP ──► 网关 / 主控 ──► 目标 ECU（以太网）</span><br><span class="line">  │                      └──► DoCAN ──► CAN 上的 ECU</span><br><span class="line">  └─ DoCAN ──► CAN 上的 ECU</span><br></pre></td></tr></table></figure>
+
+<p>承载层管”怎么到”，UDS 管”说什么”。<code>10</code> 切会话、<code>27</code> 解锁、<code>22</code> 读 DID，这串序列在两条链路上完全一样。排障时先分清哪一层坏了：连不上、路由激活不过，是承载层；连得上但每个请求都回 <code>7F</code>，就要看会话、安全和 DID 是不是对这个 ECU 有效。</p>
+<h2 id="可复用的几条"><a href="#可复用的几条" class="headerlink" title="可复用的几条"></a>可复用的几条</h2><ul>
+<li>先记住响应格式：<code>SID+0x40</code> 是成功，<code>7F + SID + NRC</code> 是失败。NRC 比日志有用，它直接说出拒绝的理由。</li>
+<li>任何写操作前确认两件事：会话切对了没有，安全访问过了没有。刷写失败经常就卡在这两步。</li>
+<li>只读诊断适合当链路验证的第一步。它不改状态，出错也容易恢复，能先把”通不通”和”对不对”分开。</li>
+<li>CAN 上抓包看到 <code>1x</code>、<code>2x</code>、<code>3x</code> 开头的帧，先想到 ISO-TP 分段，别当业务报文去解。</li>
+<li>DoIP 不是”以太网版的 CAN”。路由激活、逻辑地址、网关转发，任何一环都能让链路断掉。</li>
+</ul>
+<p>下一篇讲刷写。<code>34/36/37</code> 这几个服务在那里才真正吃重：从代码清单到签名、打包，再到最后写进 Flash，一条链上每一环都能单独失败。</p>
+
+        
+        <br />
+        
+    </div>
+</div>
+
+    </div>
+</div>
+
+<footer class="footer">
+    <ul class="list-inline text-center">
+        
+
+        
+
+        
+
+        
+
+        
+
+    </ul>
+
+    
+
+    <div class="footer-bottom">
+        <span class="footer-stats">
+            <span class="footer-stat" title="总访问量">
+                <span class="footer-stat-value" id="busuanzi_value_site_pv"></span>
+                <span class="footer-stat-label">次访问</span>
+            </span>
+            <span class="footer-stat-divider"></span>
+            <span class="footer-stat" title="访客数">
+                <span class="footer-stat-value" id="busuanzi_value_site_uv"></span>
+                <span class="footer-stat-label">位访客</span>
+            </span>
+        </span>
+        <span class="footer-copyright">
+            由 <a target="_blank" rel="noopener" href="https://hexo.io/">Hexo</a> 强力驱动 · 主题 <a target="_blank" rel="noopener" href="https://github.com/wu3227834/hexo-theme-aerlume">Aerlume</a>
+        </span>
+    </div>
+</footer>
+
+
+
+<script>
+    // We expose some of the variables needed by the front end
+    window.hexo_search_path = "search.json"
+    window.hexo_root = "/"
+    window.isPost = true
+</script>
+
+<script src="/js/index.js"></script>
+
+
+<!-- 不蒜子统计 - 异步加载 -->
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+
+<!-- 代码复制 / 查看源码 - 按需延迟加载（自包含，无外部依赖） -->
+<script>
+(function() {
+    function loadClipboard() {
+        if (document.querySelector('.highlight')) {
+            var s = document.createElement('script');
+            s.src = '/js/clipboard.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadClipboard);
+    } else {
+        loadClipboard();
+    }
+})();
+</script>
+
+<!-- 图片灯箱 - 按需加载 -->
+
+<script>
+(function() {
+    function loadLightbox() {
+        var container = document.querySelector('.post-content') || document.querySelector('.index-middle');
+        if (container && container.querySelector('img')) {
+            var s = document.createElement('script');
+            s.src = '/js/lightbox.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadLightbox);
+    } else {
+        loadLightbox();
+    }
+})();
+</script>
+
+
+<!-- 评论系统 - giscus -->
+
+
+</body>
+</html>

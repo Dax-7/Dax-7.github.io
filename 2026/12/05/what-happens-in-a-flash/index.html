@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang=zh-CN>
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- SEO：canonical 防重复内容 -->
+    <link rel="canonical" href="http://dax-7.github.io/2026/12/05/what-happens-in-a-flash/">
+
+    <!-- SEO：聚合页 noindex,follow 避免稀释主文章权重 -->
+    
+
+    <!-- SEO：description / keywords -->
+    <meta name="description" content="刷写不是把文件拷进 Flash，而是一条从 manifest、交叉编译、镜像打包、HSM 签名到 UDS 三段式烧录的依赖链。这篇按顺序拆开每一环，解释为什么顺序错了板子就起不来。">
+    <meta name="keywords" content="Embedded Linux, Edge AI, C++, Linux，Jetson, NXP">
+
+    <!-- SEO：Open Graph -->
+    <meta property="og:title" content="一次刷写到底发生了什么：从代码清单到签名、打包与烧录 | Dax&amp;#39;s Tech Blog">
+    <meta property="og:description" content="刷写不是把文件拷进 Flash，而是一条从 manifest、交叉编译、镜像打包、HSM 签名到 UDS 三段式烧录的依赖链。这篇按顺序拆开每一环，解释为什么顺序错了板子就起不来。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="http://dax-7.github.io/2026/12/05/what-happens-in-a-flash/">
+    <meta property="og:site_name" content="Dax&#39;s Tech Blog">
+    <meta property="og:locale" content="zh_CN">
+    
+    <meta property="article:author" content="Dax">
+    <meta property="article:published_time" content="2026-12-05T13:30:00.000Z">
+    
+    
+
+    <!-- SEO：Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="一次刷写到底发生了什么：从代码清单到签名、打包与烧录 | Dax&amp;#39;s Tech Blog">
+    <meta name="twitter:description" content="刷写不是把文件拷进 Flash，而是一条从 manifest、交叉编译、镜像打包、HSM 签名到 UDS 三段式烧录的依赖链。这篇按顺序拆开每一环，解释为什么顺序错了板子就起不来。">
+
+    <!-- RSS 订阅 -->
+    <link rel="alternate" type="application/rss+xml" title="Dax&#39;s Tech Blog" href="/atom.xml">
+
+    <!-- 分页 prev/next 信号 -->
+    
+    
+    <link rel="next" href="http://dax-7.github.io/">
+    
+
+    <link rel="shortcut icon" href="/img/favicon.ico">
+
+    <title>一次刷写到底发生了什么：从代码清单到签名、打包与烧录 | Dax&#39;s Tech Blog</title>
+
+    <!-- JSON-LD 结构化数据 -->
+    
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "http://dax-7.github.io/2026/12/05/what-happens-in-a-flash/"
+      },
+      "headline": "一次刷写到底发生了什么：从代码清单到签名、打包与烧录",
+      "description": "刷写不是把文件拷进 Flash，而是一条从 manifest、交叉编译、镜像打包、HSM 签名到 UDS 三段式烧录的依赖链。这篇按顺序拆开每一环，解释为什么顺序错了板子就起不来。",
+      "author": {
+        "@type": "Person",
+        "name": "Dax"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Dax&#39;s Tech Blog"
+      },
+      "datePublished": "2026-12-05T13:30:00.000Z"
+    }
+    </script>
+    
+
+    <!-- 资源提示：提前建立连接 -->
+    <link rel="preconnect" href="https://at.alicdn.com" crossorigin>
+    <link rel="dns-prefetch" href="//busuanzi.ibruce.info">
+
+    <!-- 关键 CSS：主样式同步加载 -->
+    
+<link rel="stylesheet" href="/css/aerlume.css">
+
+
+    <style>@font-face{font-family:'Aerlume Local';src:url('/fonts/TsangerYuYangT_W03_W03.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}:root{--aerlume-local-font:'Aerlume Local'}</style>
+
+    <!-- iconfont 异步加载 -->
+    <link rel="preload" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css"></noscript>
+
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+<body>
+
+<div class="site-nav-toggle" id="site-nav-toggle">
+    <button type="button" aria-controls="nav-content" aria-expanded="false" aria-label="打开站点导航">
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+    </button>
+</div>
+
+<div class="index-about">
+    <i> 随便记记 </i>
+</div>
+
+<div class="index-about-mobile">
+    <i>随便记记</i>
+</div>
+
+<div class="index-container">
+    
+    <div class="index-left is-collapsed">
+        <div class="nav is-collapsed" id="nav">
+    <button class="nav-toggle-btn" id="nav-toggle-btn" title="展开导航">
+        <svg class="nav-toggle-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+        <svg class="nav-toggle-icon-collapse" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <line x1="8" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="18" x2="20" y2="18"></line>
+        </svg>
+    </button>
+    <div class="avatar-name">
+        
+        <div class="avatar radius">
+            <img src="/img/makima_head.png" />
+        </div>
+        
+        <div class="name">
+            <i>Dax</i>
+        </div>
+    </div>
+    <div class="contents" id="nav-content" aria-label="站点导航">
+        <ul>
+            <li >
+                <a href="/">
+                    <i class="iconfont icon-shouye1"></i>
+                    <span>主页</span>
+                </a>
+            </li>
+            <li >
+                <a href="/tags">
+                    <i class="iconfont icon-biaoqian1"></i>
+                    <span>标签</span>
+                </a>
+            </li>
+            <li >
+                <a href="/archives">
+                    <i class="iconfont icon-guidang2"></i>
+                    <span>存档</span>
+                </a>
+            </li>
+            <li >
+                <a href="/about/">
+                    <i class="iconfont icon-guanyu2"></i>
+                    <span>关于</span>
+                </a>
+            </li>
+            
+            <li>
+                <button id="search" type="button" aria-label="搜索文章" aria-haspopup="dialog">
+                    <i class="iconfont icon-sousuo1"></i>
+                    <span>搜索</span>
+                </button>
+            </li>
+            
+        </ul>
+    </div>
+    
+        <div id="toc" class="toc-article">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+    </div>
+    <div id="" class="">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BB%8E%E4%BB%A3%E7%A0%81%E5%88%B0%E6%95%B4%E5%8C%85"><span class="toc-text">从代码到整包</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#manifest-%E5%8F%AA%E6%98%AF%E4%BB%A3%E7%A0%81%E6%B8%85%E5%8D%95"><span class="toc-text">manifest 只是代码清单</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%89%93%E5%8C%85%EF%BC%9A%E6%95%B4%E5%8C%85%E6%98%AF%E6%8B%BC%E7%9B%98%EF%BC%8C%E4%B8%8D%E6%98%AF%E5%8D%95%E6%96%87%E4%BB%B6"><span class="toc-text">打包：整包是拼盘，不是单文件</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AD%BE%E5%90%8D%E4%B8%8D%E6%98%AF%E5%8F%AF%E9%80%89%E9%A1%B9"><span class="toc-text">签名不是可选项</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E7%A7%8D%E7%83%A7%E5%BD%95%E5%9C%BA%E6%99%AF"><span class="toc-text">三种烧录场景</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#UDS-%E5%88%B7%E5%86%99%E7%9A%84%E4%B8%89%E6%AE%B5%E5%BC%8F"><span class="toc-text">UDS 刷写的三段式</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%B0%81%E5%9C%A8%E5%88%B7%EF%BC%9A%E8%AF%8A%E6%96%AD%E4%BB%AA%E5%8F%AA%E8%BF%9E%E4%B8%80%E4%B8%AA%E4%B8%BB%E6%8E%A7"><span class="toc-text">谁在刷：诊断仪只连一个主控</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E5%AE%89%E5%85%A8-MCU-%E5%BF%85%E9%A1%BB%E5%85%88%E6%B4%BB%E7%9D%80"><span class="toc-text">为什么安全 MCU 必须先活着</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8D%95-bank-%E4%B8%8E%E5%8F%8C-bank"><span class="toc-text">单 bank 与双 bank</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%88%B7%E5%AE%8C%E4%B8%8D%E7%AD%89%E4%BA%8E%E5%88%B7%E5%AF%B9"><span class="toc-text">刷完不等于刷对</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E7%94%A8%E7%9A%84%E5%87%A0%E6%9D%A1"><span class="toc-text">可复用的几条</span></a></li></ol>
+    </div>
+</div>
+
+    
+</div>
+
+
+<div class="search-field" id="search-field" role="dialog" aria-modal="true" aria-label="搜索文章">
+    <div class="search-bg" id="search-bg"></div>
+    <div class="search-container">
+        <div class="search-input">
+            <button id="esc-search" type="button" aria-label="关闭搜索"><i class="icon-fanhui iconfont"></i></button>
+            <input id="search-input" type="search" placeholder="输入关键词，按 Enter 搜索" autocomplete="off"/>
+            <button id="begin-search" type="button">搜索</button>
+        </div>
+        <div class="search-result-container" id="search-result-container">
+
+        </div>
+    </div>
+</div>
+
+    </div>
+    
+    <div class="index-middle">
+        <!-- Main Content -->
+        <div class="post-container">
+    <div class="post-title">
+        一次刷写到底发生了什么：从代码清单到签名、打包与烧录
+    </div>
+
+<div class="post-meta">
+        <!-- <span class="attr">发布于：<span>2026-12-05 21:30:00</span></span> -->
+        <span class="attr">发布于：<span>2026-12-05</span></span>
+        
+        <span class="attr">标签：/
+        
+        <a class="tag" href="/tags/#UDS" title="UDS">UDS</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#DoIP" title="DoIP">DoIP</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#刷写" title="刷写">刷写</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#HSM" title="HSM">HSM</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#安全启动" title="安全启动">安全启动</a>
+        <span>/</span>
+        
+        
+        </span>
+        <span class="attr">访问：<span id="busuanzi_value_page_pv"></span>
+</span>
+</span>
+    </div>
+    <div id="toc-mobile" class="toc-article toc-mobile">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+        <button type="button" class="toc-mobile-toggle" aria-expanded="false" aria-controls="toc-mobile-list">展开</button>
+        
+    </div>
+    <div id="toc-mobile-list" class="toc-mobile-list">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BB%8E%E4%BB%A3%E7%A0%81%E5%88%B0%E6%95%B4%E5%8C%85"><span class="toc-text">从代码到整包</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#manifest-%E5%8F%AA%E6%98%AF%E4%BB%A3%E7%A0%81%E6%B8%85%E5%8D%95"><span class="toc-text">manifest 只是代码清单</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%89%93%E5%8C%85%EF%BC%9A%E6%95%B4%E5%8C%85%E6%98%AF%E6%8B%BC%E7%9B%98%EF%BC%8C%E4%B8%8D%E6%98%AF%E5%8D%95%E6%96%87%E4%BB%B6"><span class="toc-text">打包：整包是拼盘，不是单文件</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AD%BE%E5%90%8D%E4%B8%8D%E6%98%AF%E5%8F%AF%E9%80%89%E9%A1%B9"><span class="toc-text">签名不是可选项</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E7%A7%8D%E7%83%A7%E5%BD%95%E5%9C%BA%E6%99%AF"><span class="toc-text">三种烧录场景</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#UDS-%E5%88%B7%E5%86%99%E7%9A%84%E4%B8%89%E6%AE%B5%E5%BC%8F"><span class="toc-text">UDS 刷写的三段式</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%B0%81%E5%9C%A8%E5%88%B7%EF%BC%9A%E8%AF%8A%E6%96%AD%E4%BB%AA%E5%8F%AA%E8%BF%9E%E4%B8%80%E4%B8%AA%E4%B8%BB%E6%8E%A7"><span class="toc-text">谁在刷：诊断仪只连一个主控</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E5%AE%89%E5%85%A8-MCU-%E5%BF%85%E9%A1%BB%E5%85%88%E6%B4%BB%E7%9D%80"><span class="toc-text">为什么安全 MCU 必须先活着</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8D%95-bank-%E4%B8%8E%E5%8F%8C-bank"><span class="toc-text">单 bank 与双 bank</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%88%B7%E5%AE%8C%E4%B8%8D%E7%AD%89%E4%BA%8E%E5%88%B7%E5%AF%B9"><span class="toc-text">刷完不等于刷对</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E7%94%A8%E7%9A%84%E5%87%A0%E6%9D%A1"><span class="toc-text">可复用的几条</span></a></li></ol>
+    </div>
+</div>
+
+    <div class="post-content ">
+        <p>在台架上刷一版软件，看起来只是一条命令，或者板上点一下按钮。但这条命令背后是一整条流水线：代码清单怎么固定、镜像怎么编、怎么签名、怎么打包、最后怎么写进 Flash。中间任何一环出错，表现都可能是”刷写成功，但板子起不来”。</p>
+<span id="more"></span>
+
+<p>刷写最容易被误解成”把文件拷进去”。实际上，一台中央计算平台里至少有两种完全不同的脑子：安全 MCU 和应用 SoC，中间还隔着交换芯片。三者启动介质不同、刷写通道不同、镜像格式也不同。所以不存在”一个包刷所有核”这回事。先把这条链拆开看。</p>
+<h2 id="从代码到整包"><a href="#从代码到整包" class="headerlink" title="从代码到整包"></a>从代码到整包</h2><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">代码清单 → 交叉编译 → 镜像打包 → HSM 签名 → 合并整包 → 烧录 → 启动验证</span><br></pre></td></tr></table></figure>
+
+<ul>
+<li>代码清单：用 manifest 把每个仓库固定到某个 commit。</li>
+<li>交叉编译：各芯片的工具链分别产出 <code>.elf</code> 和分区镜像。</li>
+<li>镜像打包：安全 MCU 侧生成 Package 镜像，应用 SoC 侧生成各分区镜像。</li>
+<li>签名：HSM 对镜像签名，建立信任根。</li>
+<li>合并：应用核子件 + 安全 MCU 子件 + 元数据，拼成一个整包。</li>
+<li>烧录：产线、台架、OTA，三条完全不同的路。</li>
+<li>启动验证：回读版本号和硬件号。</li>
+</ul>
+<p>下面按这条线走一遍，重点说几个最容易卡住的地方。</p>
+<h2 id="manifest-只是代码清单"><a href="#manifest-只是代码清单" class="headerlink" title="manifest 只是代码清单"></a>manifest 只是代码清单</h2><p>manifest 里写的是仓库列表和分支，<code>repo sync</code> 之后拿到的是每个仓库固定的 commit。应用 SoC 和安全 MCU 往往各有一份 manifest，两份的 release 分支组合起来，才对应同一个基线。</p>
+<p>这里最常见的混淆是把 manifest 的分支名当成软件版本。它不是。分支只是代码从哪来；真正的版本号在编译出来的包里，刷完用 <code>22</code> 回读到的也是那个软件号。对不上，说明包和代码清单不是一套。</p>
+<h2 id="打包：整包是拼盘，不是单文件"><a href="#打包：整包是拼盘，不是单文件" class="headerlink" title="打包：整包是拼盘，不是单文件"></a>打包：整包是拼盘，不是单文件</h2><p>安全 MCU 侧，每个核先编出自己的 <code>.elf</code>，再由打包工具合成 Package 镜像：一个包头、各核镜像、签名信息。打包时有两个开关很关键——启动模式（安全引擎是否参与启动）和工具链选择。这两个配错，包照样能生成，但板子起来就是黑屏。</p>
+<p>应用 SoC 侧更接近”拼盘”：rootfs 打成 ext4 镜像，kernel 加设备树和可选的 ramdisk 打成一个分区，SBL、SPL、ATF、OP-TEE、u-boot 各占各的分区，最后压成一个整包。注意，这个包不是直接写进 eMMC 的——刷写时在目标端解压，再按分区表逐块写入。</p>
+<p>分区表里通常有 kernel、rootfs、sota、userdata（双份）、vendor、TEE 数据（双份）、config 和几个大容量的日志区。列这些不是为了背，而是说明”刷错分区”为什么危险：分区挨着分区，偏移算错就会覆盖用户数据，甚至把备份区一起写掉。</p>
+<p>合并之后的整包由三部分组成：应用核子件、安全 MCU 子件、元数据。元数据里记的是兼容性、依赖关系和刷写顺序。这也顺带回答了一个问题：为什么流水线既要指定 ECU，又要指定硬件挡位。ECU 决定”刷哪儿”——用哪套脚本、哪条通道、写哪个分区、怎么校验；硬件挡位决定”刷哪个版本”。少一个参数，就可能刷出一块能启动但功能不对的板子。</p>
+<h2 id="签名不是可选项"><a href="#签名不是可选项" class="headerlink" title="签名不是可选项"></a>签名不是可选项</h2><p>镜像打包完要过 HSM 签名，把信任根链建起来。片内的 eFuse 里存着安全版本号和密钥撤销信息，用来防降级：把旧版本刷回去，启动链会拒绝。</p>
+<p>刷写过程中还有几道例程校验：<code>31 01 0202</code> 验签，<code>31 01 FF01</code> 检查依赖和完整性，<code>31 01 FF00</code> 是擦除前置检查。签名出问题的表现往往不是一句”签名错误”，而是刷到一半停住，或者刷完起不来——因为真正的验签发生在启动链里，不在你的刷写脚本里。</p>
+<h2 id="三种烧录场景"><a href="#三种烧录场景" class="headerlink" title="三种烧录场景"></a>三种烧录场景</h2><table>
+<thead>
+<tr>
+<th>场景</th>
+<th>通道</th>
+<th>工具</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>产线 &#x2F; EOL 首次</td>
+<td>JTAG、XSPI、eMMC</td>
+<td>芯片厂商的烧录工具或调试器</td>
+</tr>
+<tr>
+<td>台架 &#x2F; 售后</td>
+<td>UDS over DoIP &#x2F; DoCAN</td>
+<td>诊断仪 + 刷写脚本</td>
+</tr>
+<tr>
+<td>OTA</td>
+<td>车端下载</td>
+<td>车端的升级主控</td>
+</tr>
+</tbody></table>
+<p>产线首次烧录时板上还没有能跑诊断协议栈的系统，只能用底层工具；台架走 UDS，是因为系统已经起来了，走的是正常诊断通道；OTA 又是另一套，车端自己下载、自己校验、自己切 bank。三条路的失败模式和恢复手段都不一样，别拿台架的经验去套产线。</p>
+<h2 id="UDS-刷写的三段式"><a href="#UDS-刷写的三段式" class="headerlink" title="UDS 刷写的三段式"></a>UDS 刷写的三段式</h2><p>真正落到协议上，刷写被拆成三段。</p>
+<p><strong>Pre-Programming</strong>：先用 <code>10 83</code> 功能寻址广播进扩展会话（<code>83</code> 的最高位表示抑制正响应），接着 <code>27</code> 安全访问解锁，<code>2E</code> 写指纹记录这次刷写，<code>31 01 0203</code> 做前置条件检查——车速、挡位、电压，任何一项不满足就不让开始。然后 <code>28</code> 通信控制关掉非诊断报文，<code>85</code> 抑制故障码，把总线让给刷写。</p>
+<p><strong>Major-Programming</strong>：<code>10 02</code> 进编程会话，<code>31 01 FF00</code> 擦除。这一步的头地址和长度是强校验的，配置固化在刷写配置里，写错偏移直接拒绝。擦完 <code>34</code> 请求下载，告诉 ECU 要写多少字节、写到哪；然后 <code>36</code> 分块传数据，这是最耗时、也最容易崩的一段；传完 <code>37</code> 退出传输，再跑 <code>31 01 0202</code> 验签和 <code>31 01 FF01</code> 依赖检查。</p>
+<p><strong>Post-Programming</strong>：写 bootflag，告诉 Bootloader 下次从哪个 bank 起；<code>11 01</code> 复位切 bank；<code>10 01</code> 回默认会话；最后 <code>22</code> 回读版本号确认。</p>
+<p>“刷写时不能断电”这句话，真正的分量在擦除和写 Bootloader 的窗口。Bootloader 是独立的一块，正常应用跑挂了还能进刷写会话救；但擦除到一半断电，单 bank 的 MCU 没有第二份可回滚，就只能走 JTAG 这类底层通道。传输中断反而好办，重传就是了。</p>
+<h2 id="谁在刷：诊断仪只连一个主控"><a href="#谁在刷：诊断仪只连一个主控" class="headerlink" title="谁在刷：诊断仪只连一个主控"></a>谁在刷：诊断仪只连一个主控</h2><p>一个容易搞错的点：诊断仪并不分别连两颗芯片。它只和应用 SoC 建立 DoIP 会话，SoC 上的刷写程序读完整包，先刷安全 MCU，再刷自己。</p>
+<p>顺序不是随便定的。应用核刷完要 <code>11 01</code> 复位，复位以后重走的是安全 MCU 的启动链——上电、放网络、管复位，都在安全 MCU 那边。它要是不在，复位后应用核可能根本起不来。所谓”刷写成功但版本没变””复位后应用核起不来”，大多是从这儿来的。</p>
+<h2 id="为什么安全-MCU-必须先活着"><a href="#为什么安全-MCU-必须先活着" class="headerlink" title="为什么安全 MCU 必须先活着"></a>为什么安全 MCU 必须先活着</h2><p>按依赖链数，至少五条：</p>
+<ol>
+<li><strong>电源链</strong>：应用 SoC 的电源使能由安全 MCU 控制。它没起来，SoC 上不了电。</li>
+<li><strong>网络链</strong>：交换芯片的上下电和以太网唤醒也归它管。网络没起来的 SoC，相当于一台拔了网线的电脑。</li>
+<li><strong>启动 &#x2F; 复位链</strong>：刷完复位、切 bank，发起和兜底都在安全 MCU 侧。</li>
+<li><strong>刷写环境</strong>：前置条件、<code>28</code>&#x2F;<code>85</code>、UDS 通道、网络管理维持，都依赖它。它掉了，常见的是编程会话超时、核间同步不通过、NRC 22&#x2F;25。</li>
+<li><strong>日志链</strong>：安全 MCU 的几个核各有一路串口接到应用核。应用核崩了看不到的日志，往往得从安全 MCU 侧捞。</li>
+</ol>
+<p>反向还有一条：安全 MCU 是单 bank，自己刷坏了没法回滚，所以在应用 SoC 的轻量虚拟机里跑了一个备份服务兜底。平时安全 MCU 保应用 SoC，异常时应用 SoC 保安全 MCU。</p>
+<h2 id="单-bank-与双-bank"><a href="#单-bank-与双-bank" class="headerlink" title="单 bank 与双 bank"></a>单 bank 与双 bank</h2><p>应用 SoC 的 eMMC 有 A&#x2F;B 两份 kernel 和 rootfs，刷坏了能回滚到旧 bank。安全 MCU 是单 bank——片内 ROM 装不下两份镜像。它的方案是代码原地执行（XIP）、一个统一的 Bootloader 负责搬运和校验，再加应用侧那个备份服务兜底。</p>
+<p>所以”能不能回滚”很多时候不是软件策略问题，是存储预算问题。设计阶段省下的那点空间，最后会变成台架上的一根 JTAG 线。</p>
+<h2 id="刷完不等于刷对"><a href="#刷完不等于刷对" class="headerlink" title="刷完不等于刷对"></a>刷完不等于刷对</h2><p>最后一步永远要回读：<code>22</code> 读软件版本号，另一个 DID 读硬件号。两个都对，这次刷写才算闭环。漏了这一步，”刷写成功”的假象很常见——包写进去了，bootflag 没切；或者切了 bank，新 bank 的镜像没过校验，启动时又退回旧 bank。</p>
+<h2 id="可复用的几条"><a href="#可复用的几条" class="headerlink" title="可复用的几条"></a>可复用的几条</h2><ul>
+<li>刷写是一条有顺序的依赖链，不是一条命令。先问”它依赖谁活着”，再问”包对不对”。</li>
+<li>ECU 决定刷哪儿，硬件挡位决定刷哪个版本。两个参数少一个，都可能刷出”能启动但不对”的板子。</li>
+<li>manifest 是代码清单，不是版本号。版本以回读的软件号为准。</li>
+<li>刷写失败先看三段：安全访问过没过、擦除例程返回什么、<code>36</code> 停在哪一块。大部分问题能在这三段里定位。</li>
+<li>单 bank 还是双 bank，在设计阶段就决定了失败后的恢复手段。这不是运维能补的。</li>
+</ul>
+<p>诊断协议只解决了”能说话”。刷写才是把话变成一台能起来的车：包从 DoIP 送进去，擦除和传输由 UDS 例程和服务驱动，最后能不能起来，取决于安全 MCU 那条更底层的启动链。</p>
+
+        
+        <br />
+        
+    </div>
+</div>
+
+    </div>
+</div>
+
+<footer class="footer">
+    <ul class="list-inline text-center">
+        
+
+        
+
+        
+
+        
+
+        
+
+    </ul>
+
+    
+
+    <div class="footer-bottom">
+        <span class="footer-stats">
+            <span class="footer-stat" title="总访问量">
+                <span class="footer-stat-value" id="busuanzi_value_site_pv"></span>
+                <span class="footer-stat-label">次访问</span>
+            </span>
+            <span class="footer-stat-divider"></span>
+            <span class="footer-stat" title="访客数">
+                <span class="footer-stat-value" id="busuanzi_value_site_uv"></span>
+                <span class="footer-stat-label">位访客</span>
+            </span>
+        </span>
+        <span class="footer-copyright">
+            由 <a target="_blank" rel="noopener" href="https://hexo.io/">Hexo</a> 强力驱动 · 主题 <a target="_blank" rel="noopener" href="https://github.com/wu3227834/hexo-theme-aerlume">Aerlume</a>
+        </span>
+    </div>
+</footer>
+
+
+
+<script>
+    // We expose some of the variables needed by the front end
+    window.hexo_search_path = "search.json"
+    window.hexo_root = "/"
+    window.isPost = true
+</script>
+
+<script src="/js/index.js"></script>
+
+
+<!-- 不蒜子统计 - 异步加载 -->
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+
+<!-- 代码复制 / 查看源码 - 按需延迟加载（自包含，无外部依赖） -->
+<script>
+(function() {
+    function loadClipboard() {
+        if (document.querySelector('.highlight')) {
+            var s = document.createElement('script');
+            s.src = '/js/clipboard.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadClipboard);
+    } else {
+        loadClipboard();
+    }
+})();
+</script>
+
+<!-- 图片灯箱 - 按需加载 -->
+
+<script>
+(function() {
+    function loadLightbox() {
+        var container = document.querySelector('.post-content') || document.querySelector('.index-middle');
+        if (container && container.querySelector('img')) {
+            var s = document.createElement('script');
+            s.src = '/js/lightbox.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadLightbox);
+    } else {
+        loadLightbox();
+    }
+})();
+</script>
+
+
+<!-- 评论系统 - giscus -->
+
+
+</body>
+</html>

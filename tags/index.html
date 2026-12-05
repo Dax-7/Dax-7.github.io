@@ -192,16 +192,22 @@
 <header class="tag-page-header">
     <p class="tag-page-eyebrow">浏览主题</p>
     <h1>标签</h1>
-    <p class="tag-page-description">按主题探索 19 个标签与文章。</p>
+    <p class="tag-page-description">按主题探索 26 个标签与文章。</p>
 </header>
 
 <nav id='tag_cloud' class="tags" aria-label="标签索引">
+    
+    <a href="#安全启动" class="tag-triangle" title="安全启动"><i class="tag-i">安全启动</i></a>
     
     <a href="#部分网络" class="tag-triangle" title="部分网络"><i class="tag-i">部分网络</i></a>
     
     <a href="#测试设计" class="tag-triangle" title="测试设计"><i class="tag-i">测试设计</i></a>
     
     <a href="#车载网络" class="tag-triangle" title="车载网络"><i class="tag-i">车载网络</i></a>
+    
+    <a href="#车载诊断" class="tag-triangle" title="车载诊断"><i class="tag-i">车载诊断</i></a>
+    
+    <a href="#刷写" class="tag-triangle" title="刷写"><i class="tag-i">刷写</i></a>
     
     <a href="#网络管理" class="tag-triangle" title="网络管理"><i class="tag-i">网络管理</i></a>
     
@@ -219,9 +225,15 @@
     
     <a href="#can-utils" class="tag-triangle" title="can-utils"><i class="tag-i">can-utils</i></a>
     
+    <a href="#DoIP" class="tag-triangle" title="DoIP"><i class="tag-i">DoIP</i></a>
+    
     <a href="#Edge AI" class="tag-triangle" title="Edge AI"><i class="tag-i">Edge AI</i></a>
     
     <a href="#Embedded Linux" class="tag-triangle" title="Embedded Linux"><i class="tag-i">Embedded Linux</i></a>
+    
+    <a href="#HSM" class="tag-triangle" title="HSM"><i class="tag-i">HSM</i></a>
+    
+    <a href="#ISO-TP" class="tag-triangle" title="ISO-TP"><i class="tag-i">ISO-TP</i></a>
     
     <a href="#Jetson" class="tag-triangle" title="Jetson"><i class="tag-i">Jetson</i></a>
     
@@ -235,10 +247,33 @@
     
     <a href="#SocketCAN" class="tag-triangle" title="SocketCAN"><i class="tag-i">SocketCAN</i></a>
     
+    <a href="#UDS" class="tag-triangle" title="UDS"><i class="tag-i">UDS</i></a>
+    
 </nav>
 
 <!-- 标签列表 -->
 
+
+<section class="one-tag-list">
+                <span class="listing-seperator" id="安全启动">
+                    <span class="tag-text">安全启动</span>
+                </span>
+    
+    <!-- <li class="listing-item">
+    <time datetime="{{ post.date | date:"%Y-%m-%d" }}">{{ post.date | date:"%Y-%m-%d" }}</time>
+    <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
+    </li> -->
+    <article class="post-preview">
+        <a href="/2026/12/05/what-happens-in-a-flash/">
+            <h2 class="post-title">
+                一次刷写到底发生了什么：从代码清单到签名、打包与烧录
+            </h2>
+            
+        </a>
+        <!-- <p class="post-meta">{{ post.date | date:"%Y-%m-%d" }}</p> -->
+    </article>
+    
+</section>
 
 <section class="one-tag-list">
                 <span class="listing-seperator" id="部分网络">
@@ -334,9 +369,65 @@
     <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
     </li> -->
     <article class="post-preview">
+        <a href="/2026/12/05/uds-and-doip-diagnostics/">
+            <h2 class="post-title">
+                UDS 与 DoIP：车载诊断的&quot;普通话&quot;与两条承载链路
+            </h2>
+            
+        </a>
+        <!-- <p class="post-meta">{{ post.date | date:"%Y-%m-%d" }}</p> -->
+    </article>
+    
+    <!-- <li class="listing-item">
+    <time datetime="{{ post.date | date:"%Y-%m-%d" }}">{{ post.date | date:"%Y-%m-%d" }}</time>
+    <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
+    </li> -->
+    <article class="post-preview">
         <a href="/2026/12/04/sleep-wakeup-test-design/">
             <h2 class="post-title">
                 怎么证明它真的睡了：休眠唤醒测试的黑盒判定与压力设计
+            </h2>
+            
+        </a>
+        <!-- <p class="post-meta">{{ post.date | date:"%Y-%m-%d" }}</p> -->
+    </article>
+    
+</section>
+
+<section class="one-tag-list">
+                <span class="listing-seperator" id="车载诊断">
+                    <span class="tag-text">车载诊断</span>
+                </span>
+    
+    <!-- <li class="listing-item">
+    <time datetime="{{ post.date | date:"%Y-%m-%d" }}">{{ post.date | date:"%Y-%m-%d" }}</time>
+    <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
+    </li> -->
+    <article class="post-preview">
+        <a href="/2026/12/05/uds-and-doip-diagnostics/">
+            <h2 class="post-title">
+                UDS 与 DoIP：车载诊断的&quot;普通话&quot;与两条承载链路
+            </h2>
+            
+        </a>
+        <!-- <p class="post-meta">{{ post.date | date:"%Y-%m-%d" }}</p> -->
+    </article>
+    
+</section>
+
+<section class="one-tag-list">
+                <span class="listing-seperator" id="刷写">
+                    <span class="tag-text">刷写</span>
+                </span>
+    
+    <!-- <li class="listing-item">
+    <time datetime="{{ post.date | date:"%Y-%m-%d" }}">{{ post.date | date:"%Y-%m-%d" }}</time>
+    <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
+    </li> -->
+    <article class="post-preview">
+        <a href="/2026/12/05/what-happens-in-a-flash/">
+            <h2 class="post-title">
+                一次刷写到底发生了什么：从代码清单到签名、打包与烧录
             </h2>
             
         </a>
@@ -542,6 +633,41 @@
 </section>
 
 <section class="one-tag-list">
+                <span class="listing-seperator" id="DoIP">
+                    <span class="tag-text">DoIP</span>
+                </span>
+    
+    <!-- <li class="listing-item">
+    <time datetime="{{ post.date | date:"%Y-%m-%d" }}">{{ post.date | date:"%Y-%m-%d" }}</time>
+    <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
+    </li> -->
+    <article class="post-preview">
+        <a href="/2026/12/05/uds-and-doip-diagnostics/">
+            <h2 class="post-title">
+                UDS 与 DoIP：车载诊断的&quot;普通话&quot;与两条承载链路
+            </h2>
+            
+        </a>
+        <!-- <p class="post-meta">{{ post.date | date:"%Y-%m-%d" }}</p> -->
+    </article>
+    
+    <!-- <li class="listing-item">
+    <time datetime="{{ post.date | date:"%Y-%m-%d" }}">{{ post.date | date:"%Y-%m-%d" }}</time>
+    <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
+    </li> -->
+    <article class="post-preview">
+        <a href="/2026/12/05/what-happens-in-a-flash/">
+            <h2 class="post-title">
+                一次刷写到底发生了什么：从代码清单到签名、打包与烧录
+            </h2>
+            
+        </a>
+        <!-- <p class="post-meta">{{ post.date | date:"%Y-%m-%d" }}</p> -->
+    </article>
+    
+</section>
+
+<section class="one-tag-list">
                 <span class="listing-seperator" id="Edge AI">
                     <span class="tag-text">Edge AI</span>
                 </span>
@@ -575,6 +701,48 @@
         <a href="/2026/05/27/adaroute-mm-system-design/">
             <h2 class="post-title">
                 AdaRoute-MM 系统设计：面向边缘设备的本地多模型路由推理
+            </h2>
+            
+        </a>
+        <!-- <p class="post-meta">{{ post.date | date:"%Y-%m-%d" }}</p> -->
+    </article>
+    
+</section>
+
+<section class="one-tag-list">
+                <span class="listing-seperator" id="HSM">
+                    <span class="tag-text">HSM</span>
+                </span>
+    
+    <!-- <li class="listing-item">
+    <time datetime="{{ post.date | date:"%Y-%m-%d" }}">{{ post.date | date:"%Y-%m-%d" }}</time>
+    <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
+    </li> -->
+    <article class="post-preview">
+        <a href="/2026/12/05/what-happens-in-a-flash/">
+            <h2 class="post-title">
+                一次刷写到底发生了什么：从代码清单到签名、打包与烧录
+            </h2>
+            
+        </a>
+        <!-- <p class="post-meta">{{ post.date | date:"%Y-%m-%d" }}</p> -->
+    </article>
+    
+</section>
+
+<section class="one-tag-list">
+                <span class="listing-seperator" id="ISO-TP">
+                    <span class="tag-text">ISO-TP</span>
+                </span>
+    
+    <!-- <li class="listing-item">
+    <time datetime="{{ post.date | date:"%Y-%m-%d" }}">{{ post.date | date:"%Y-%m-%d" }}</time>
+    <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
+    </li> -->
+    <article class="post-preview">
+        <a href="/2026/12/05/uds-and-doip-diagnostics/">
+            <h2 class="post-title">
+                UDS 与 DoIP：车载诊断的&quot;普通话&quot;与两条承载链路
             </h2>
             
         </a>
@@ -701,6 +869,41 @@
         <a href="/2026/12/04/can-dev-stack-from-candump-to-python-can/">
             <h2 class="post-title">
                 从 candump 到 python-can：CAN 开发栈的四层地图
+            </h2>
+            
+        </a>
+        <!-- <p class="post-meta">{{ post.date | date:"%Y-%m-%d" }}</p> -->
+    </article>
+    
+</section>
+
+<section class="one-tag-list">
+                <span class="listing-seperator" id="UDS">
+                    <span class="tag-text">UDS</span>
+                </span>
+    
+    <!-- <li class="listing-item">
+    <time datetime="{{ post.date | date:"%Y-%m-%d" }}">{{ post.date | date:"%Y-%m-%d" }}</time>
+    <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
+    </li> -->
+    <article class="post-preview">
+        <a href="/2026/12/05/uds-and-doip-diagnostics/">
+            <h2 class="post-title">
+                UDS 与 DoIP：车载诊断的&quot;普通话&quot;与两条承载链路
+            </h2>
+            
+        </a>
+        <!-- <p class="post-meta">{{ post.date | date:"%Y-%m-%d" }}</p> -->
+    </article>
+    
+    <!-- <li class="listing-item">
+    <time datetime="{{ post.date | date:"%Y-%m-%d" }}">{{ post.date | date:"%Y-%m-%d" }}</time>
+    <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
+    </li> -->
+    <article class="post-preview">
+        <a href="/2026/12/05/what-happens-in-a-flash/">
+            <h2 class="post-title">
+                一次刷写到底发生了什么：从代码清单到签名、打包与烧录
             </h2>
             
         </a>
