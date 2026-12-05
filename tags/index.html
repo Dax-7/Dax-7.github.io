@@ -192,7 +192,7 @@
 <header class="tag-page-header">
     <p class="tag-page-eyebrow">浏览主题</p>
     <h1>标签</h1>
-    <p class="tag-page-description">按主题探索 26 个标签与文章。</p>
+    <p class="tag-page-description">按主题探索 35 个标签与文章。</p>
 </header>
 
 <nav id='tag_cloud' class="tags" aria-label="标签索引">
@@ -203,7 +203,11 @@
     
     <a href="#测试设计" class="tag-triangle" title="测试设计"><i class="tag-i">测试设计</i></a>
     
+    <a href="#车载架构" class="tag-triangle" title="车载架构"><i class="tag-i">车载架构</i></a>
+    
     <a href="#车载网络" class="tag-triangle" title="车载网络"><i class="tag-i">车载网络</i></a>
+    
+    <a href="#车载以太网" class="tag-triangle" title="车载以太网"><i class="tag-i">车载以太网</i></a>
     
     <a href="#车载诊断" class="tag-triangle" title="车载诊断"><i class="tag-i">车载诊断</i></a>
     
@@ -212,6 +216,8 @@
     <a href="#网络管理" class="tag-triangle" title="网络管理"><i class="tag-i">网络管理</i></a>
     
     <a href="#休眠唤醒" class="tag-triangle" title="休眠唤醒"><i class="tag-i">休眠唤醒</i></a>
+    
+    <a href="#硬件接口" class="tag-triangle" title="硬件接口"><i class="tag-i">硬件接口</i></a>
     
     <a href="#总线协议" class="tag-triangle" title="总线协议"><i class="tag-i">总线协议</i></a>
     
@@ -227,6 +233,8 @@
     
     <a href="#DoIP" class="tag-triangle" title="DoIP"><i class="tag-i">DoIP</i></a>
     
+    <a href="#ECU" class="tag-triangle" title="ECU"><i class="tag-i">ECU</i></a>
+    
     <a href="#Edge AI" class="tag-triangle" title="Edge AI"><i class="tag-i">Edge AI</i></a>
     
     <a href="#Embedded Linux" class="tag-triangle" title="Embedded Linux"><i class="tag-i">Embedded Linux</i></a>
@@ -237,7 +245,13 @@
     
     <a href="#Jetson" class="tag-triangle" title="Jetson"><i class="tag-i">Jetson</i></a>
     
+    <a href="#JTAG" class="tag-triangle" title="JTAG"><i class="tag-i">JTAG</i></a>
+    
     <a href="#LLM Routing" class="tag-triangle" title="LLM Routing"><i class="tag-i">LLM Routing</i></a>
+    
+    <a href="#MCU" class="tag-triangle" title="MCU"><i class="tag-i">MCU</i></a>
+    
+    <a href="#MPU" class="tag-triangle" title="MPU"><i class="tag-i">MPU</i></a>
     
     <a href="#Ollama" class="tag-triangle" title="Ollama"><i class="tag-i">Ollama</i></a>
     
@@ -245,7 +259,11 @@
     
     <a href="#python-can" class="tag-triangle" title="python-can"><i class="tag-i">python-can</i></a>
     
+    <a href="#SoC" class="tag-triangle" title="SoC"><i class="tag-i">SoC</i></a>
+    
     <a href="#SocketCAN" class="tag-triangle" title="SocketCAN"><i class="tag-i">SocketCAN</i></a>
+    
+    <a href="#UART" class="tag-triangle" title="UART"><i class="tag-i">UART</i></a>
     
     <a href="#UDS" class="tag-triangle" title="UDS"><i class="tag-i">UDS</i></a>
     
@@ -318,6 +336,27 @@
 </section>
 
 <section class="one-tag-list">
+                <span class="listing-seperator" id="车载架构">
+                    <span class="tag-text">车载架构</span>
+                </span>
+    
+    <!-- <li class="listing-item">
+    <time datetime="{{ post.date | date:"%Y-%m-%d" }}">{{ post.date | date:"%Y-%m-%d" }}</time>
+    <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
+    </li> -->
+    <article class="post-preview">
+        <a href="/2026/12/05/ecu-domain-controller-soc-mpu-mcu/">
+            <h2 class="post-title">
+                ECU、域控、SoC、MPU、MCU：一套不打架的名词体系
+            </h2>
+            
+        </a>
+        <!-- <p class="post-meta">{{ post.date | date:"%Y-%m-%d" }}</p> -->
+    </article>
+    
+</section>
+
+<section class="one-tag-list">
                 <span class="listing-seperator" id="车载网络">
                     <span class="tag-text">车载网络</span>
                 </span>
@@ -330,20 +369,6 @@
         <a href="/2026/12/04/can-bus-arbitration-and-bus-off/">
             <h2 class="post-title">
                 CAN 总线为什么不会&quot;打架&quot;：差分信号、非破坏性仲裁与 Bus-Off
-            </h2>
-            
-        </a>
-        <!-- <p class="post-meta">{{ post.date | date:"%Y-%m-%d" }}</p> -->
-    </article>
-    
-    <!-- <li class="listing-item">
-    <time datetime="{{ post.date | date:"%Y-%m-%d" }}">{{ post.date | date:"%Y-%m-%d" }}</time>
-    <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
-    </li> -->
-    <article class="post-preview">
-        <a href="/2026/12/04/can-dev-stack-from-candump-to-python-can/">
-            <h2 class="post-title">
-                从 candump 到 python-can：CAN 开发栈的四层地图
             </h2>
             
         </a>
@@ -369,9 +394,9 @@
     <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
     </li> -->
     <article class="post-preview">
-        <a href="/2026/12/05/uds-and-doip-diagnostics/">
+        <a href="/2026/12/04/can-dev-stack-from-candump-to-python-can/">
             <h2 class="post-title">
-                UDS 与 DoIP：车载诊断的&quot;普通话&quot;与两条承载链路
+                从 candump 到 python-can：CAN 开发栈的四层地图
             </h2>
             
         </a>
@@ -386,6 +411,41 @@
         <a href="/2026/12/04/sleep-wakeup-test-design/">
             <h2 class="post-title">
                 怎么证明它真的睡了：休眠唤醒测试的黑盒判定与压力设计
+            </h2>
+            
+        </a>
+        <!-- <p class="post-meta">{{ post.date | date:"%Y-%m-%d" }}</p> -->
+    </article>
+    
+    <!-- <li class="listing-item">
+    <time datetime="{{ post.date | date:"%Y-%m-%d" }}">{{ post.date | date:"%Y-%m-%d" }}</time>
+    <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
+    </li> -->
+    <article class="post-preview">
+        <a href="/2026/12/05/uds-and-doip-diagnostics/">
+            <h2 class="post-title">
+                UDS 与 DoIP：车载诊断的&quot;普通话&quot;与两条承载链路
+            </h2>
+            
+        </a>
+        <!-- <p class="post-meta">{{ post.date | date:"%Y-%m-%d" }}</p> -->
+    </article>
+    
+</section>
+
+<section class="one-tag-list">
+                <span class="listing-seperator" id="车载以太网">
+                    <span class="tag-text">车载以太网</span>
+                </span>
+    
+    <!-- <li class="listing-item">
+    <time datetime="{{ post.date | date:"%Y-%m-%d" }}">{{ post.date | date:"%Y-%m-%d" }}</time>
+    <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
+    </li> -->
+    <article class="post-preview">
+        <a href="/2026/12/05/board-interfaces-uart-jtag-can-ethernet/">
+            <h2 class="post-title">
+                车载板卡上的那些接口：UART、JTAG、排针、CAN 卡与以太网转换盒
             </h2>
             
         </a>
@@ -479,6 +539,27 @@
 </section>
 
 <section class="one-tag-list">
+                <span class="listing-seperator" id="硬件接口">
+                    <span class="tag-text">硬件接口</span>
+                </span>
+    
+    <!-- <li class="listing-item">
+    <time datetime="{{ post.date | date:"%Y-%m-%d" }}">{{ post.date | date:"%Y-%m-%d" }}</time>
+    <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
+    </li> -->
+    <article class="post-preview">
+        <a href="/2026/12/05/board-interfaces-uart-jtag-can-ethernet/">
+            <h2 class="post-title">
+                车载板卡上的那些接口：UART、JTAG、排针、CAN 卡与以太网转换盒
+            </h2>
+            
+        </a>
+        <!-- <p class="post-meta">{{ post.date | date:"%Y-%m-%d" }}</p> -->
+    </article>
+    
+</section>
+
+<section class="one-tag-list">
                 <span class="listing-seperator" id="总线协议">
                     <span class="tag-text">总线协议</span>
                 </span>
@@ -530,6 +611,20 @@
     <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
     </li> -->
     <article class="post-preview">
+        <a href="/2026/12/05/board-interfaces-uart-jtag-can-ethernet/">
+            <h2 class="post-title">
+                车载板卡上的那些接口：UART、JTAG、排针、CAN 卡与以太网转换盒
+            </h2>
+            
+        </a>
+        <!-- <p class="post-meta">{{ post.date | date:"%Y-%m-%d" }}</p> -->
+    </article>
+    
+    <!-- <li class="listing-item">
+    <time datetime="{{ post.date | date:"%Y-%m-%d" }}">{{ post.date | date:"%Y-%m-%d" }}</time>
+    <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
+    </li> -->
+    <article class="post-preview">
         <a href="/2026/12/04/can-bus-arbitration-and-bus-off/">
             <h2 class="post-title">
                 CAN 总线为什么不会&quot;打架&quot;：差分信号、非破坏性仲裁与 Bus-Off
@@ -544,9 +639,9 @@
     <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
     </li> -->
     <article class="post-preview">
-        <a href="/2026/12/04/can-dev-stack-from-candump-to-python-can/">
+        <a href="/2026/12/04/can-nm-partial-networking/">
             <h2 class="post-title">
-                从 candump 到 python-can：CAN 开发栈的四层地图
+                CAN NM 与部分网络：一条报文如何决定谁醒谁睡
             </h2>
             
         </a>
@@ -558,9 +653,9 @@
     <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
     </li> -->
     <article class="post-preview">
-        <a href="/2026/12/04/can-nm-partial-networking/">
+        <a href="/2026/12/04/can-dev-stack-from-candump-to-python-can/">
             <h2 class="post-title">
-                CAN NM 与部分网络：一条报文如何决定谁醒谁睡
+                从 candump 到 python-can：CAN 开发栈的四层地图
             </h2>
             
         </a>
@@ -642,9 +737,9 @@
     <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
     </li> -->
     <article class="post-preview">
-        <a href="/2026/12/05/uds-and-doip-diagnostics/">
+        <a href="/2026/12/05/what-happens-in-a-flash/">
             <h2 class="post-title">
-                UDS 与 DoIP：车载诊断的&quot;普通话&quot;与两条承载链路
+                一次刷写到底发生了什么：从代码清单到签名、打包与烧录
             </h2>
             
         </a>
@@ -656,9 +751,30 @@
     <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
     </li> -->
     <article class="post-preview">
-        <a href="/2026/12/05/what-happens-in-a-flash/">
+        <a href="/2026/12/05/uds-and-doip-diagnostics/">
             <h2 class="post-title">
-                一次刷写到底发生了什么：从代码清单到签名、打包与烧录
+                UDS 与 DoIP：车载诊断的&quot;普通话&quot;与两条承载链路
+            </h2>
+            
+        </a>
+        <!-- <p class="post-meta">{{ post.date | date:"%Y-%m-%d" }}</p> -->
+    </article>
+    
+</section>
+
+<section class="one-tag-list">
+                <span class="listing-seperator" id="ECU">
+                    <span class="tag-text">ECU</span>
+                </span>
+    
+    <!-- <li class="listing-item">
+    <time datetime="{{ post.date | date:"%Y-%m-%d" }}">{{ post.date | date:"%Y-%m-%d" }}</time>
+    <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
+    </li> -->
+    <article class="post-preview">
+        <a href="/2026/12/05/ecu-domain-controller-soc-mpu-mcu/">
+            <h2 class="post-title">
+                ECU、域控、SoC、MPU、MCU：一套不打架的名词体系
             </h2>
             
         </a>
@@ -773,6 +889,27 @@
 </section>
 
 <section class="one-tag-list">
+                <span class="listing-seperator" id="JTAG">
+                    <span class="tag-text">JTAG</span>
+                </span>
+    
+    <!-- <li class="listing-item">
+    <time datetime="{{ post.date | date:"%Y-%m-%d" }}">{{ post.date | date:"%Y-%m-%d" }}</time>
+    <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
+    </li> -->
+    <article class="post-preview">
+        <a href="/2026/12/05/board-interfaces-uart-jtag-can-ethernet/">
+            <h2 class="post-title">
+                车载板卡上的那些接口：UART、JTAG、排针、CAN 卡与以太网转换盒
+            </h2>
+            
+        </a>
+        <!-- <p class="post-meta">{{ post.date | date:"%Y-%m-%d" }}</p> -->
+    </article>
+    
+</section>
+
+<section class="one-tag-list">
                 <span class="listing-seperator" id="LLM Routing">
                     <span class="tag-text">LLM Routing</span>
                 </span>
@@ -785,6 +922,48 @@
         <a href="/2026/05/27/adaroute-mm-system-design/">
             <h2 class="post-title">
                 AdaRoute-MM 系统设计：面向边缘设备的本地多模型路由推理
+            </h2>
+            
+        </a>
+        <!-- <p class="post-meta">{{ post.date | date:"%Y-%m-%d" }}</p> -->
+    </article>
+    
+</section>
+
+<section class="one-tag-list">
+                <span class="listing-seperator" id="MCU">
+                    <span class="tag-text">MCU</span>
+                </span>
+    
+    <!-- <li class="listing-item">
+    <time datetime="{{ post.date | date:"%Y-%m-%d" }}">{{ post.date | date:"%Y-%m-%d" }}</time>
+    <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
+    </li> -->
+    <article class="post-preview">
+        <a href="/2026/12/05/ecu-domain-controller-soc-mpu-mcu/">
+            <h2 class="post-title">
+                ECU、域控、SoC、MPU、MCU：一套不打架的名词体系
+            </h2>
+            
+        </a>
+        <!-- <p class="post-meta">{{ post.date | date:"%Y-%m-%d" }}</p> -->
+    </article>
+    
+</section>
+
+<section class="one-tag-list">
+                <span class="listing-seperator" id="MPU">
+                    <span class="tag-text">MPU</span>
+                </span>
+    
+    <!-- <li class="listing-item">
+    <time datetime="{{ post.date | date:"%Y-%m-%d" }}">{{ post.date | date:"%Y-%m-%d" }}</time>
+    <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
+    </li> -->
+    <article class="post-preview">
+        <a href="/2026/12/05/ecu-domain-controller-soc-mpu-mcu/">
+            <h2 class="post-title">
+                ECU、域控、SoC、MPU、MCU：一套不打架的名词体系
             </h2>
             
         </a>
@@ -857,6 +1036,27 @@
 </section>
 
 <section class="one-tag-list">
+                <span class="listing-seperator" id="SoC">
+                    <span class="tag-text">SoC</span>
+                </span>
+    
+    <!-- <li class="listing-item">
+    <time datetime="{{ post.date | date:"%Y-%m-%d" }}">{{ post.date | date:"%Y-%m-%d" }}</time>
+    <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
+    </li> -->
+    <article class="post-preview">
+        <a href="/2026/12/05/ecu-domain-controller-soc-mpu-mcu/">
+            <h2 class="post-title">
+                ECU、域控、SoC、MPU、MCU：一套不打架的名词体系
+            </h2>
+            
+        </a>
+        <!-- <p class="post-meta">{{ post.date | date:"%Y-%m-%d" }}</p> -->
+    </article>
+    
+</section>
+
+<section class="one-tag-list">
                 <span class="listing-seperator" id="SocketCAN">
                     <span class="tag-text">SocketCAN</span>
                 </span>
@@ -878,6 +1078,27 @@
 </section>
 
 <section class="one-tag-list">
+                <span class="listing-seperator" id="UART">
+                    <span class="tag-text">UART</span>
+                </span>
+    
+    <!-- <li class="listing-item">
+    <time datetime="{{ post.date | date:"%Y-%m-%d" }}">{{ post.date | date:"%Y-%m-%d" }}</time>
+    <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
+    </li> -->
+    <article class="post-preview">
+        <a href="/2026/12/05/board-interfaces-uart-jtag-can-ethernet/">
+            <h2 class="post-title">
+                车载板卡上的那些接口：UART、JTAG、排针、CAN 卡与以太网转换盒
+            </h2>
+            
+        </a>
+        <!-- <p class="post-meta">{{ post.date | date:"%Y-%m-%d" }}</p> -->
+    </article>
+    
+</section>
+
+<section class="one-tag-list">
                 <span class="listing-seperator" id="UDS">
                     <span class="tag-text">UDS</span>
                 </span>
@@ -887,9 +1108,9 @@
     <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
     </li> -->
     <article class="post-preview">
-        <a href="/2026/12/05/uds-and-doip-diagnostics/">
+        <a href="/2026/12/05/what-happens-in-a-flash/">
             <h2 class="post-title">
-                UDS 与 DoIP：车载诊断的&quot;普通话&quot;与两条承载链路
+                一次刷写到底发生了什么：从代码清单到签名、打包与烧录
             </h2>
             
         </a>
@@ -901,9 +1122,9 @@
     <a href="{{ post.url }}" title="{{ post.title }}">{{ post.title }}</a>
     </li> -->
     <article class="post-preview">
-        <a href="/2026/12/05/what-happens-in-a-flash/">
+        <a href="/2026/12/05/uds-and-doip-diagnostics/">
             <h2 class="post-title">
-                一次刷写到底发生了什么：从代码清单到签名、打包与烧录
+                UDS 与 DoIP：车载诊断的&quot;普通话&quot;与两条承载链路
             </h2>
             
         </a>

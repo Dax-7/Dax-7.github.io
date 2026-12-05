@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang=zh-CN>
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- SEO：canonical 防重复内容 -->
+    <link rel="canonical" href="http://dax-7.github.io/2026/12/05/board-interfaces-uart-jtag-can-ethernet/">
+
+    <!-- SEO：聚合页 noindex,follow 避免稀释主文章权重 -->
+    
+
+    <!-- SEO：description / keywords -->
+    <meta name="description" content="四针串口、JTAG 排针、CAN 卡和以太网转换盒，看起来都像&amp;quot;一根线&amp;quot;。这篇按用途把接口分成调试口和总线口，讲清交叉接线、共地、间距与防呆，以及一根 USB 线到底在哪里结束。">
+    <meta name="keywords" content="Embedded Linux, Edge AI, C++, Linux，Jetson, NXP">
+
+    <!-- SEO：Open Graph -->
+    <meta property="og:title" content="车载板卡上的那些接口：UART、JTAG、排针、CAN 卡与以太网转换盒 | Dax&amp;#39;s Tech Blog">
+    <meta property="og:description" content="四针串口、JTAG 排针、CAN 卡和以太网转换盒，看起来都像&amp;quot;一根线&amp;quot;。这篇按用途把接口分成调试口和总线口，讲清交叉接线、共地、间距与防呆，以及一根 USB 线到底在哪里结束。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="http://dax-7.github.io/2026/12/05/board-interfaces-uart-jtag-can-ethernet/">
+    <meta property="og:site_name" content="Dax&#39;s Tech Blog">
+    <meta property="og:locale" content="zh_CN">
+    
+    <meta property="article:author" content="Dax">
+    <meta property="article:published_time" content="2026-12-05T14:00:00.000Z">
+    
+    
+
+    <!-- SEO：Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="车载板卡上的那些接口：UART、JTAG、排针、CAN 卡与以太网转换盒 | Dax&amp;#39;s Tech Blog">
+    <meta name="twitter:description" content="四针串口、JTAG 排针、CAN 卡和以太网转换盒，看起来都像&amp;quot;一根线&amp;quot;。这篇按用途把接口分成调试口和总线口，讲清交叉接线、共地、间距与防呆，以及一根 USB 线到底在哪里结束。">
+
+    <!-- RSS 订阅 -->
+    <link rel="alternate" type="application/rss+xml" title="Dax&#39;s Tech Blog" href="/atom.xml">
+
+    <!-- 分页 prev/next 信号 -->
+    
+    <link rel="prev" href="http://dax-7.github.io/">
+    
+    
+    <link rel="next" href="http://dax-7.github.io/">
+    
+
+    <link rel="shortcut icon" href="/img/favicon.ico">
+
+    <title>车载板卡上的那些接口：UART、JTAG、排针、CAN 卡与以太网转换盒 | Dax&#39;s Tech Blog</title>
+
+    <!-- JSON-LD 结构化数据 -->
+    
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "http://dax-7.github.io/2026/12/05/board-interfaces-uart-jtag-can-ethernet/"
+      },
+      "headline": "车载板卡上的那些接口：UART、JTAG、排针、CAN 卡与以太网转换盒",
+      "description": "四针串口、JTAG 排针、CAN 卡和以太网转换盒，看起来都像\"一根线\"。这篇按用途把接口分成调试口和总线口，讲清交叉接线、共地、间距与防呆，以及一根 USB 线到底在哪里结束。",
+      "author": {
+        "@type": "Person",
+        "name": "Dax"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Dax&#39;s Tech Blog"
+      },
+      "datePublished": "2026-12-05T14:00:00.000Z"
+    }
+    </script>
+    
+
+    <!-- 资源提示：提前建立连接 -->
+    <link rel="preconnect" href="https://at.alicdn.com" crossorigin>
+    <link rel="dns-prefetch" href="//busuanzi.ibruce.info">
+
+    <!-- 关键 CSS：主样式同步加载 -->
+    
+<link rel="stylesheet" href="/css/aerlume.css">
+
+
+    <style>@font-face{font-family:'Aerlume Local';src:url('/fonts/TsangerYuYangT_W03_W03.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}:root{--aerlume-local-font:'Aerlume Local'}</style>
+
+    <!-- iconfont 异步加载 -->
+    <link rel="preload" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css"></noscript>
+
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+<body>
+
+<div class="site-nav-toggle" id="site-nav-toggle">
+    <button type="button" aria-controls="nav-content" aria-expanded="false" aria-label="打开站点导航">
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+    </button>
+</div>
+
+<div class="index-about">
+    <i> 随便记记 </i>
+</div>
+
+<div class="index-about-mobile">
+    <i>随便记记</i>
+</div>
+
+<div class="index-container">
+    
+    <div class="index-left is-collapsed">
+        <div class="nav is-collapsed" id="nav">
+    <button class="nav-toggle-btn" id="nav-toggle-btn" title="展开导航">
+        <svg class="nav-toggle-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+        <svg class="nav-toggle-icon-collapse" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <line x1="8" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="18" x2="20" y2="18"></line>
+        </svg>
+    </button>
+    <div class="avatar-name">
+        
+        <div class="avatar radius">
+            <img src="/img/makima_head.png" />
+        </div>
+        
+        <div class="name">
+            <i>Dax</i>
+        </div>
+    </div>
+    <div class="contents" id="nav-content" aria-label="站点导航">
+        <ul>
+            <li >
+                <a href="/">
+                    <i class="iconfont icon-shouye1"></i>
+                    <span>主页</span>
+                </a>
+            </li>
+            <li >
+                <a href="/tags">
+                    <i class="iconfont icon-biaoqian1"></i>
+                    <span>标签</span>
+                </a>
+            </li>
+            <li >
+                <a href="/archives">
+                    <i class="iconfont icon-guidang2"></i>
+                    <span>存档</span>
+                </a>
+            </li>
+            <li >
+                <a href="/about/">
+                    <i class="iconfont icon-guanyu2"></i>
+                    <span>关于</span>
+                </a>
+            </li>
+            
+            <li>
+                <button id="search" type="button" aria-label="搜索文章" aria-haspopup="dialog">
+                    <i class="iconfont icon-sousuo1"></i>
+                    <span>搜索</span>
+                </button>
+            </li>
+            
+        </ul>
+    </div>
+    
+        <div id="toc" class="toc-article">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+    </div>
+    <div id="" class="">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%88%E6%8A%8A%E6%8E%A5%E5%8F%A3%E5%88%86%E6%88%90%E4%B8%A4%E7%B1%BB"><span class="toc-text">先把接口分成两类</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%9B%E9%92%88%E4%B8%B2%E5%8F%A3%EF%BC%9AUART-%E6%98%AF%E5%8D%8F%E8%AE%AE%EF%BC%8C%E4%B8%8D%E6%98%AF%E6%8F%92%E5%BA%A7"><span class="toc-text">四针串口：UART 是协议，不是插座</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#JTAG%EF%BC%9A%E4%B8%8D%E6%98%AF%E2%80%9D%E6%9B%B4%E9%AB%98%E7%BA%A7%E7%9A%84%E4%B8%B2%E5%8F%A3%E2%80%9D"><span class="toc-text">JTAG：不是”更高级的串口”</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8E%92%E9%92%88%E3%80%81%E7%89%9B%E8%A7%92%E5%BA%A7%E3%80%81IDC%EF%BC%9A%E5%85%88%E7%9C%8B%E9%97%B4%E8%B7%9D%E5%92%8C%E9%98%B2%E5%91%86"><span class="toc-text">排针、牛角座、IDC：先看间距和防呆</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#USB-%E7%BA%BF%E7%9A%84%E7%BB%88%E7%82%B9%EF%BC%9A%E6%A1%A5%E6%8E%A5%E8%8A%AF%E7%89%87%E4%B9%8B%E5%90%8E%E5%B0%B1%E4%B8%8D%E6%98%AF-USB-%E4%BA%86"><span class="toc-text">USB 线的终点：桥接芯片之后就不是 USB 了</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#PCAN%EF%BC%9A%E8%AE%A9-PC-%E5%8F%98%E6%88%90%E6%80%BB%E7%BA%BF%E4%B8%8A%E7%9A%84%E4%B8%80%E4%B8%AA%E8%8A%82%E7%82%B9"><span class="toc-text">PCAN：让 PC 变成总线上的一个节点</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BB%A5%E5%A4%AA%E7%BD%91%E8%BD%AC%E6%8D%A2%E7%9B%92%EF%BC%9AT1-%E5%92%8C-RJ45-%E4%B9%8B%E9%97%B4%E7%9A%84%E7%BF%BB%E8%AF%91"><span class="toc-text">以太网转换盒：T1 和 RJ45 之间的翻译</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8C%BA%E5%9F%9F%E6%8E%A7%E5%88%B6%E5%99%A8%E4%B8%8A%E7%9A%84%E9%82%A3%E6%8E%92%E9%92%88%EF%BC%9A%E7%BA%BF%E6%9D%9F%E8%BF%9E%E6%8E%A5%E5%99%A8%EF%BC%8C%E4%B8%8D%E6%98%AF%E8%B0%83%E8%AF%95%E5%8F%A3"><span class="toc-text">区域控制器上的那排针：线束连接器，不是调试口</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8E%92%E6%9F%A5%E6%97%B6%E5%85%88%E9%97%AE%E2%80%9D%E7%8E%B0%E5%9C%A8%E7%BC%BA%E5%93%AA%E4%B8%80%E5%B1%82%E2%80%9D"><span class="toc-text">排查时先问”现在缺哪一层”</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%93%E8%AE%BA%E4%B8%8E%E5%8F%AF%E5%A4%8D%E7%94%A8%E8%A6%81%E7%82%B9"><span class="toc-text">结论与可复用要点</span></a></li></ol>
+    </div>
+</div>
+
+    
+</div>
+
+
+<div class="search-field" id="search-field" role="dialog" aria-modal="true" aria-label="搜索文章">
+    <div class="search-bg" id="search-bg"></div>
+    <div class="search-container">
+        <div class="search-input">
+            <button id="esc-search" type="button" aria-label="关闭搜索"><i class="icon-fanhui iconfont"></i></button>
+            <input id="search-input" type="search" placeholder="输入关键词，按 Enter 搜索" autocomplete="off"/>
+            <button id="begin-search" type="button">搜索</button>
+        </div>
+        <div class="search-result-container" id="search-result-container">
+
+        </div>
+    </div>
+</div>
+
+    </div>
+    
+    <div class="index-middle">
+        <!-- Main Content -->
+        <div class="post-container">
+    <div class="post-title">
+        车载板卡上的那些接口：UART、JTAG、排针、CAN 卡与以太网转换盒
+    </div>
+
+<div class="post-meta">
+        <!-- <span class="attr">发布于：<span>2026-12-05 22:00:00</span></span> -->
+        <span class="attr">发布于：<span>2026-12-05</span></span>
+        
+        <span class="attr">标签：/
+        
+        <a class="tag" href="/tags/#硬件接口" title="硬件接口">硬件接口</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#UART" title="UART">UART</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#JTAG" title="JTAG">JTAG</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#CAN" title="CAN">CAN</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#车载以太网" title="车载以太网">车载以太网</a>
+        <span>/</span>
+        
+        
+        </span>
+        <span class="attr">访问：<span id="busuanzi_value_page_pv"></span>
+</span>
+</span>
+    </div>
+    <div id="toc-mobile" class="toc-article toc-mobile">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+        <button type="button" class="toc-mobile-toggle" aria-expanded="false" aria-controls="toc-mobile-list">展开</button>
+        
+    </div>
+    <div id="toc-mobile-list" class="toc-mobile-list">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%88%E6%8A%8A%E6%8E%A5%E5%8F%A3%E5%88%86%E6%88%90%E4%B8%A4%E7%B1%BB"><span class="toc-text">先把接口分成两类</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%9B%E9%92%88%E4%B8%B2%E5%8F%A3%EF%BC%9AUART-%E6%98%AF%E5%8D%8F%E8%AE%AE%EF%BC%8C%E4%B8%8D%E6%98%AF%E6%8F%92%E5%BA%A7"><span class="toc-text">四针串口：UART 是协议，不是插座</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#JTAG%EF%BC%9A%E4%B8%8D%E6%98%AF%E2%80%9D%E6%9B%B4%E9%AB%98%E7%BA%A7%E7%9A%84%E4%B8%B2%E5%8F%A3%E2%80%9D"><span class="toc-text">JTAG：不是”更高级的串口”</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8E%92%E9%92%88%E3%80%81%E7%89%9B%E8%A7%92%E5%BA%A7%E3%80%81IDC%EF%BC%9A%E5%85%88%E7%9C%8B%E9%97%B4%E8%B7%9D%E5%92%8C%E9%98%B2%E5%91%86"><span class="toc-text">排针、牛角座、IDC：先看间距和防呆</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#USB-%E7%BA%BF%E7%9A%84%E7%BB%88%E7%82%B9%EF%BC%9A%E6%A1%A5%E6%8E%A5%E8%8A%AF%E7%89%87%E4%B9%8B%E5%90%8E%E5%B0%B1%E4%B8%8D%E6%98%AF-USB-%E4%BA%86"><span class="toc-text">USB 线的终点：桥接芯片之后就不是 USB 了</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#PCAN%EF%BC%9A%E8%AE%A9-PC-%E5%8F%98%E6%88%90%E6%80%BB%E7%BA%BF%E4%B8%8A%E7%9A%84%E4%B8%80%E4%B8%AA%E8%8A%82%E7%82%B9"><span class="toc-text">PCAN：让 PC 变成总线上的一个节点</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BB%A5%E5%A4%AA%E7%BD%91%E8%BD%AC%E6%8D%A2%E7%9B%92%EF%BC%9AT1-%E5%92%8C-RJ45-%E4%B9%8B%E9%97%B4%E7%9A%84%E7%BF%BB%E8%AF%91"><span class="toc-text">以太网转换盒：T1 和 RJ45 之间的翻译</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8C%BA%E5%9F%9F%E6%8E%A7%E5%88%B6%E5%99%A8%E4%B8%8A%E7%9A%84%E9%82%A3%E6%8E%92%E9%92%88%EF%BC%9A%E7%BA%BF%E6%9D%9F%E8%BF%9E%E6%8E%A5%E5%99%A8%EF%BC%8C%E4%B8%8D%E6%98%AF%E8%B0%83%E8%AF%95%E5%8F%A3"><span class="toc-text">区域控制器上的那排针：线束连接器，不是调试口</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8E%92%E6%9F%A5%E6%97%B6%E5%85%88%E9%97%AE%E2%80%9D%E7%8E%B0%E5%9C%A8%E7%BC%BA%E5%93%AA%E4%B8%80%E5%B1%82%E2%80%9D"><span class="toc-text">排查时先问”现在缺哪一层”</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%93%E8%AE%BA%E4%B8%8E%E5%8F%AF%E5%A4%8D%E7%94%A8%E8%A6%81%E7%82%B9"><span class="toc-text">结论与可复用要点</span></a></li></ol>
+    </div>
+</div>
+
+    <div class="post-content ">
+        <p>第一次把车载板卡摆在桌上，最容易被问住的不是代码，而是那堆接口：四根针的串口、一排 2.54mm 的排针、一个 JTAG 牛角座、一根 USB 线转出来的 CAN 盒，还有一个车载以太网转 RJ45 的盒子。它们外形相似，名字还经常被混着叫。接错一次，轻则乱码，重则烧板。</p>
+<p>这些接口就两类：调试和开发用的口，用来看看板子活着没有、把程序刷进去；车载总线口，用来接整车网络、抓包和诊断。先分类，再看每根线为什么长这样。</p>
+<span id="more"></span>
+
+<h2 id="先把接口分成两类"><a href="#先把接口分成两类" class="headerlink" title="先把接口分成两类"></a>先把接口分成两类</h2><table>
+<thead>
+<tr>
+<th>类别</th>
+<th>接口</th>
+<th>主要用途</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>调试 &#x2F; 开发</td>
+<td>UART、JTAG、SWD、排针</td>
+<td>看 log、下命令、halt CPU、烧程序</td>
+</tr>
+<tr>
+<td>车载总线</td>
+<td>CAN 接口卡、车载以太网转换盒、线束连接器</td>
+<td>接入整车网络、收发报文、抓包、诊断</td>
+</tr>
+</tbody></table>
+<p>分类之后，很多问题就有方向了：板子不启动，先找调试口；通信异常，先找总线口。</p>
+<h2 id="四针串口：UART-是协议，不是插座"><a href="#四针串口：UART-是协议，不是插座" class="headerlink" title="四针串口：UART 是协议，不是插座"></a>四针串口：UART 是协议，不是插座</h2><p>UART 本身只是一套时序规则，不是物理接口。它规定位时序和波特率，电平长什么样由外部标准决定：TTL、RS-232、RS-485 都是常见的。台架上那个四针口，通常是 TTL 电平，所以中间要一块 USB 转串口桥接芯片。</p>
+<table>
+<thead>
+<tr>
+<th>Pin</th>
+<th>名称</th>
+<th>方向</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>VCC</td>
+<td>电源</td>
+<td>—</td>
+<td>给转换模块或隔离器供电；只接三根也能通</td>
+</tr>
+<tr>
+<td>GND</td>
+<td>地</td>
+<td>—</td>
+<td>必须共地，否则两边电平没有共同参照</td>
+</tr>
+<tr>
+<td>TX</td>
+<td>发送</td>
+<td>输出</td>
+<td>本机往外发</td>
+</tr>
+<tr>
+<td>RX</td>
+<td>接收</td>
+<td>输入</td>
+<td>本机往里收</td>
+</tr>
+</tbody></table>
+<p>接线是交叉的：板子 TX 接模块 RX，板子 RX 接模块 TX。接反的典型现象是能发不能收，或者只能看到一半 log。GND 必须共地，不共地时看到的多半是乱码，而不是”协议不对”。</p>
+<p>很多人说这个口”既能收串口信息，又能做控制引脚”，这里其实混了两件事。一件是全双工：TX 和 RX 两根独立线，板子往外打 log 的同时，PC 可以往里发命令，进 U-Boot、登录 shell 都走同一条链路。另一件是引脚复用：SoC 的物理脚可以配成 UART，也可以配成 GPIO；同一个脚平时是串口，改配置就变成控制使能或复位的开关。这是芯片管脚复用，不是 UART 协议的能力。</p>
+<p>UART 没有时钟线，双方靠事先约定的波特率采样，常用 115200，时钟误差一般要控制在几个百分点以内。一帧典型是 1 个起始位、8 个数据位、1 个停止位，空闲高电平，低位先发。</p>
+<h2 id="JTAG：不是”更高级的串口”"><a href="#JTAG：不是”更高级的串口”" class="headerlink" title="JTAG：不是”更高级的串口”"></a>JTAG：不是”更高级的串口”</h2><p>JTAG 的全称是 Joint Test Action Group，标准号 IEEE 1149.1。最早是给板子做边界扫描，测焊点有没有连上；后来大家发现它能直接访问芯片内部的调试单元，就成了片上调试口。</p>
+<p>它靠芯片里的 TAP 状态机工作，几根线各管一件事：</p>
+<table>
+<thead>
+<tr>
+<th>信号</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>TCK</td>
+<td>时钟，由调试器产生</td>
+</tr>
+<tr>
+<td>TMS</td>
+<td>模式选择，驱动 TAP 状态机跳转</td>
+</tr>
+<tr>
+<td>TDI</td>
+<td>数据输入</td>
+</tr>
+<tr>
+<td>TDO</td>
+<td>数据输出</td>
+</tr>
+<tr>
+<td>TRST</td>
+<td>复位，可选，很多板子省掉</td>
+</tr>
+</tbody></table>
+<p>TMS 让状态机在复位、移位、捕获、更新这些状态之间跳，TDI&#x2F;TDO 负责把数据移进去、移出来。多颗芯片可以首尾串成菊花链，共用一组 TCK&#x2F;TMS，靠状态机选择当前跟谁说话。</p>
+<p>商用调试器插这个口，能做的事更多：halt CPU、读写寄存器和内存、单步、下断点；芯片死机时能停下来看现场；能直接烧 Flash、下载 bootloader，甚至在 ROM 代码跑起来之前接管；多核芯片还能分别停不同的核，配合 trace 口还能保留执行历史。</p>
+<p>但台架上接杜邦线的排针，大概率不是 JTAG。JTAG 常见的 10 针调试口是 1.27mm 间距，杜邦线插不进去；2.54mm 的一排针更可能是调试串口或 GPIO 引出。先看间距，再看标识，能少走很多弯路。</p>
+<h2 id="排针、牛角座、IDC：先看间距和防呆"><a href="#排针、牛角座、IDC：先看间距和防呆" class="headerlink" title="排针、牛角座、IDC：先看间距和防呆"></a>排针、牛角座、IDC：先看间距和防呆</h2><p>插杜邦线的那个东西，按形态分好几种：</p>
+<table>
+<thead>
+<tr>
+<th>叫法</th>
+<th>特征</th>
+<th>备注</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>排针 &#x2F; pin header</td>
+<td>裸露的一排或两排金属针</td>
+<td>杜邦线母头配它，间距通常 2.54mm</td>
+</tr>
+<tr>
+<td>牛角座 &#x2F; box header</td>
+<td>排针外面套一圈塑料壳，有防呆缺口</td>
+<td>插排线用，不容易插反</td>
+</tr>
+<tr>
+<td>IDC 座</td>
+<td>排线压接上去的座子</td>
+<td>JTAG 排线常见</td>
+</tr>
+<tr>
+<td>测试点 &#x2F; 探针</td>
+<td>焊盘或小针，不一定能插线</td>
+<td>台架转接板上很多</td>
+</tr>
+</tbody></table>
+<p>连接器旁边的 J1、J2、CN1 只是编号，J 是 Jack &#x2F; Jumper 的行业习惯。纯排针没有防呆，插反可能烧板子。接之前先对标识：GND 一般标成方框或三角。</p>
+<p>JTAG 排针标准也不一样：2.54mm 的 20 针多见于老式 ARM 板，1.27mm 的 10 针是现代应用处理器和微控制器上最常见的调试口，SWD 10 针只要 SWDIO &#x2F; SWCLK 两根信号。它们长得像，间距差一倍，插之前先量一下。</p>
+<h2 id="USB-线的终点：桥接芯片之后就不是-USB-了"><a href="#USB-线的终点：桥接芯片之后就不是-USB-了" class="headerlink" title="USB 线的终点：桥接芯片之后就不是 USB 了"></a>USB 线的终点：桥接芯片之后就不是 USB 了</h2><p>USB 是主从结构，所有传输都由主机发起，设备只能应答。一条完整的 USB 链路至少有主机控制器、根集线器、线缆（D+ &#x2F; D-、VBUS、GND）和设备控制器。</p>
+<p>关键在终点：同一根 USB 线，板子那头接的东西不同，总线到哪儿结束就不同。</p>
+<ul>
+<li>如果板子暴露的是 USB 转串口调试口，里面焊了一颗 USB 转串口桥接芯片，那 USB 总线到这颗芯片就结束了。芯片之后是 TTL 串口信号，走的是 UART，不再是 USB。</li>
+<li>如果是 RNDIS &#x2F; CDC-ECM 这类 USB 网卡模式，USB 线上跑的是以太网帧，PC 会多出一块虚拟网卡。</li>
+<li>如果接的是 U 盘或手机互联，那是纯 USB 存储 &#x2F; MTP 协议。</li>
+</ul>
+<p>这也解释了一个常见困惑：同一个 USB-C 口，插 U 盘没反应。它可能只供电、只做设备口，或者后面接的是桥接芯片，根本没有主机控制器。USB 口不一定能当主机用。</p>
+<h2 id="PCAN：让-PC-变成总线上的一个节点"><a href="#PCAN：让-PC-变成总线上的一个节点" class="headerlink" title="PCAN：让 PC 变成总线上的一个节点"></a>PCAN：让 PC 变成总线上的一个节点</h2><p>PC 没有 CAN 控制器，要接总线得插一块 CAN 接口卡。PCAN 是这类产品里很常见的一条产品线，作用就是：把 PC 接到 CAN 总线上，当成一个节点收发报文。</p>
+<p>能干的事不少：抓包，用配套软件或 Linux 上的 candump 看总线上所有报文；仿真和注入，台架上缺哪个节点，就让 PC 假扮它发信号，做剩余总线仿真；Linux 下装好驱动后，它就是一个 <code>can0</code> 接口，<code>ip link</code> 配好波特率，python-can 直接收发，写台架脚本很顺手。CAN FD 要用支持 FD 的型号。</p>
+<p>同类产品有更贵的行业标杆，也有几家工业品牌，差别主要在驱动、通道数和时间戳精度。台架上常备 PCAN，多半是因为便宜、Linux 支持好。</p>
+<h2 id="以太网转换盒：T1-和-RJ45-之间的翻译"><a href="#以太网转换盒：T1-和-RJ45-之间的翻译" class="headerlink" title="以太网转换盒：T1 和 RJ45 之间的翻译"></a>以太网转换盒：T1 和 RJ45 之间的翻译</h2><p>车上的以太网和 PC 的以太网，物理层不是一回事。车载常见 100BASE-T1 &#x2F; 1000BASE-T1，单对双绞线，两根线，连接器是车规件；PC 常见 100BASE-TX &#x2F; 1000BASE-T，RJ45、四对八芯。两边直连不通，中间要一个媒体转换器：一边是 T1 车规口，一边是 RJ45，把单对差分信号翻译成 PC 认识的信号。</p>
+<p>它不只是”转接头”。接上以后可以抓包，Wireshark 里看 SOME&#x2F;IP、DoIP、gPTP&#x2F;TSN；可以做 DoIP 诊断；可以 ssh 进板子；多口版本还能做端口镜像，把某一路流量复制出来分析。</p>
+<p>选的时候看三件事：100M 还是 1000M、要不要多口和镜像、供电和连接器是否匹配。只抓一路包，单口就够；要同时看交换芯片两侧，多口交换机更省事。</p>
+<h2 id="区域控制器上的那排针：线束连接器，不是调试口"><a href="#区域控制器上的那排针：线束连接器，不是调试口" class="headerlink" title="区域控制器上的那排针：线束连接器，不是调试口"></a>区域控制器上的那排针：线束连接器，不是调试口</h2><p>区域控制器上也会有一大排针，但它大概率不是给人插杜邦线的，而是整车线束连接器。区域控制器按车身物理位置布置，就近接传感器和执行器，再通过车载以太网骨干连到中央计算平台。</p>
+<p>这种连接器里的引脚大致有几类：VBAT &#x2F; GND 多个 pin 并联，分摊大电流、降低接触电阻和发热；CAN H&#x2F;L、LIN、以太网差分对；高边 &#x2F; 低边驱动输出和传感器输入；KL15、唤醒线这类使能和唤醒信号。</p>
+<p>为什么这么设计：集中走线能缩短线束、减少接插件数量；pin 多便于同一块板适配不同配置；防呆键位防插错；屏蔽层处理 EMC。台架上的 breakout 板则是另一回事，那排针是测试点，把 CAN、串口、电源引出来，方便接逻辑分析仪或直接量电压。</p>
+<h2 id="排查时先问”现在缺哪一层”"><a href="#排查时先问”现在缺哪一层”" class="headerlink" title="排查时先问”现在缺哪一层”"></a>排查时先问”现在缺哪一层”</h2><p>接口名记不住问题不大，排障顺序记错才费时间。一个简单的排查树：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">板子不起机  → 量 KL30 / KL15 → 各轨电压和上电时序 → 串口 log → JTAG halt 看卡在哪</span><br><span class="line">通信异常    → 先看物理层（终端电阻、共地、线序）→ CAN 抓包或以太网 ping → 再看协议层</span><br><span class="line">刷写失败    → 先确认安全访问过没 → 再看擦除 → 最后看数据传输</span><br><span class="line">休眠唤醒异常 → 量 WAKE 引脚 → 看 NM 报文 → 确认各节点是否都进睡眠</span><br></pre></td></tr></table></figure>
+
+<p>顺序反了，就会在软件层反复怀疑，最后发现是地没共、线接反，或者终端电阻少了一个。</p>
+<h2 id="结论与可复用要点"><a href="#结论与可复用要点" class="headerlink" title="结论与可复用要点"></a>结论与可复用要点</h2><p>这些接口的共同点是：它们都是某一层的入口。UART 是协议，四针口是 TTL 电平的物理实现；JTAG 是调试通道，排针只是它的外形；USB 线的终点取决于板子那头接了什么；CAN 卡和以太网转换盒则是把 PC 接进车载网络的两座桥。</p>
+<p>下次看板子，先分调试口和总线口，再看电平、间距、防呆和终点，比背接口名有用。</p>
+
+        
+        <br />
+        
+    </div>
+</div>
+
+    </div>
+</div>
+
+<footer class="footer">
+    <ul class="list-inline text-center">
+        
+
+        
+
+        
+
+        
+
+        
+
+    </ul>
+
+    
+
+    <div class="footer-bottom">
+        <span class="footer-stats">
+            <span class="footer-stat" title="总访问量">
+                <span class="footer-stat-value" id="busuanzi_value_site_pv"></span>
+                <span class="footer-stat-label">次访问</span>
+            </span>
+            <span class="footer-stat-divider"></span>
+            <span class="footer-stat" title="访客数">
+                <span class="footer-stat-value" id="busuanzi_value_site_uv"></span>
+                <span class="footer-stat-label">位访客</span>
+            </span>
+        </span>
+        <span class="footer-copyright">
+            由 <a target="_blank" rel="noopener" href="https://hexo.io/">Hexo</a> 强力驱动 · 主题 <a target="_blank" rel="noopener" href="https://github.com/wu3227834/hexo-theme-aerlume">Aerlume</a>
+        </span>
+    </div>
+</footer>
+
+
+
+<script>
+    // We expose some of the variables needed by the front end
+    window.hexo_search_path = "search.json"
+    window.hexo_root = "/"
+    window.isPost = true
+</script>
+
+<script src="/js/index.js"></script>
+
+
+<!-- 不蒜子统计 - 异步加载 -->
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+
+<!-- 代码复制 / 查看源码 - 按需延迟加载（自包含，无外部依赖） -->
+<script>
+(function() {
+    function loadClipboard() {
+        if (document.querySelector('.highlight')) {
+            var s = document.createElement('script');
+            s.src = '/js/clipboard.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadClipboard);
+    } else {
+        loadClipboard();
+    }
+})();
+</script>
+
+<!-- 图片灯箱 - 按需加载 -->
+
+<script>
+(function() {
+    function loadLightbox() {
+        var container = document.querySelector('.post-content') || document.querySelector('.index-middle');
+        if (container && container.querySelector('img')) {
+            var s = document.createElement('script');
+            s.src = '/js/lightbox.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadLightbox);
+    } else {
+        loadLightbox();
+    }
+})();
+</script>
+
+
+<!-- 评论系统 - giscus -->
+
+
+</body>
+</html>

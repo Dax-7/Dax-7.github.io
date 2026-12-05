@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang=zh-CN>
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- SEO：canonical 防重复内容 -->
+    <link rel="canonical" href="http://dax-7.github.io/2026/12/05/ecu-domain-controller-soc-mpu-mcu/">
+
+    <!-- SEO：聚合页 noindex,follow 避免稀释主文章权重 -->
+    
+
+    <!-- SEO：description / keywords -->
+    <meta name="description" content="ECU、域控、SoC、MPU、MCU 经常被混着用，其实它们回答的是不同维度的问题。这篇把类别与实例、盒子与芯片、处理器角色与内核类型、功能域与物理区域拆开，给一套能落地的说法。">
+    <meta name="keywords" content="Embedded Linux, Edge AI, C++, Linux，Jetson, NXP">
+
+    <!-- SEO：Open Graph -->
+    <meta property="og:title" content="ECU、域控、SoC、MPU、MCU：一套不打架的名词体系 | Dax&amp;#39;s Tech Blog">
+    <meta property="og:description" content="ECU、域控、SoC、MPU、MCU 经常被混着用，其实它们回答的是不同维度的问题。这篇把类别与实例、盒子与芯片、处理器角色与内核类型、功能域与物理区域拆开，给一套能落地的说法。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="http://dax-7.github.io/2026/12/05/ecu-domain-controller-soc-mpu-mcu/">
+    <meta property="og:site_name" content="Dax&#39;s Tech Blog">
+    <meta property="og:locale" content="zh_CN">
+    
+    <meta property="article:author" content="Dax">
+    <meta property="article:published_time" content="2026-12-05T14:30:00.000Z">
+    
+    
+
+    <!-- SEO：Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="ECU、域控、SoC、MPU、MCU：一套不打架的名词体系 | Dax&amp;#39;s Tech Blog">
+    <meta name="twitter:description" content="ECU、域控、SoC、MPU、MCU 经常被混着用，其实它们回答的是不同维度的问题。这篇把类别与实例、盒子与芯片、处理器角色与内核类型、功能域与物理区域拆开，给一套能落地的说法。">
+
+    <!-- RSS 订阅 -->
+    <link rel="alternate" type="application/rss+xml" title="Dax&#39;s Tech Blog" href="/atom.xml">
+
+    <!-- 分页 prev/next 信号 -->
+    
+    
+    <link rel="next" href="http://dax-7.github.io/">
+    
+
+    <link rel="shortcut icon" href="/img/favicon.ico">
+
+    <title>ECU、域控、SoC、MPU、MCU：一套不打架的名词体系 | Dax&#39;s Tech Blog</title>
+
+    <!-- JSON-LD 结构化数据 -->
+    
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "http://dax-7.github.io/2026/12/05/ecu-domain-controller-soc-mpu-mcu/"
+      },
+      "headline": "ECU、域控、SoC、MPU、MCU：一套不打架的名词体系",
+      "description": "ECU、域控、SoC、MPU、MCU 经常被混着用，其实它们回答的是不同维度的问题。这篇把类别与实例、盒子与芯片、处理器角色与内核类型、功能域与物理区域拆开，给一套能落地的说法。",
+      "author": {
+        "@type": "Person",
+        "name": "Dax"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Dax&#39;s Tech Blog"
+      },
+      "datePublished": "2026-12-05T14:30:00.000Z"
+    }
+    </script>
+    
+
+    <!-- 资源提示：提前建立连接 -->
+    <link rel="preconnect" href="https://at.alicdn.com" crossorigin>
+    <link rel="dns-prefetch" href="//busuanzi.ibruce.info">
+
+    <!-- 关键 CSS：主样式同步加载 -->
+    
+<link rel="stylesheet" href="/css/aerlume.css">
+
+
+    <style>@font-face{font-family:'Aerlume Local';src:url('/fonts/TsangerYuYangT_W03_W03.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}:root{--aerlume-local-font:'Aerlume Local'}</style>
+
+    <!-- iconfont 异步加载 -->
+    <link rel="preload" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css"></noscript>
+
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+<body>
+
+<div class="site-nav-toggle" id="site-nav-toggle">
+    <button type="button" aria-controls="nav-content" aria-expanded="false" aria-label="打开站点导航">
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+    </button>
+</div>
+
+<div class="index-about">
+    <i> 随便记记 </i>
+</div>
+
+<div class="index-about-mobile">
+    <i>随便记记</i>
+</div>
+
+<div class="index-container">
+    
+    <div class="index-left is-collapsed">
+        <div class="nav is-collapsed" id="nav">
+    <button class="nav-toggle-btn" id="nav-toggle-btn" title="展开导航">
+        <svg class="nav-toggle-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+        <svg class="nav-toggle-icon-collapse" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <line x1="8" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="18" x2="20" y2="18"></line>
+        </svg>
+    </button>
+    <div class="avatar-name">
+        
+        <div class="avatar radius">
+            <img src="/img/makima_head.png" />
+        </div>
+        
+        <div class="name">
+            <i>Dax</i>
+        </div>
+    </div>
+    <div class="contents" id="nav-content" aria-label="站点导航">
+        <ul>
+            <li >
+                <a href="/">
+                    <i class="iconfont icon-shouye1"></i>
+                    <span>主页</span>
+                </a>
+            </li>
+            <li >
+                <a href="/tags">
+                    <i class="iconfont icon-biaoqian1"></i>
+                    <span>标签</span>
+                </a>
+            </li>
+            <li >
+                <a href="/archives">
+                    <i class="iconfont icon-guidang2"></i>
+                    <span>存档</span>
+                </a>
+            </li>
+            <li >
+                <a href="/about/">
+                    <i class="iconfont icon-guanyu2"></i>
+                    <span>关于</span>
+                </a>
+            </li>
+            
+            <li>
+                <button id="search" type="button" aria-label="搜索文章" aria-haspopup="dialog">
+                    <i class="iconfont icon-sousuo1"></i>
+                    <span>搜索</span>
+                </button>
+            </li>
+            
+        </ul>
+    </div>
+    
+        <div id="toc" class="toc-article">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+    </div>
+    <div id="" class="">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%88%E6%8A%8A%E4%BA%94%E4%B8%AA%E8%AF%8D%E6%94%BE%E5%9B%9E%E5%90%84%E8%87%AA%E7%9A%84%E7%BB%B4%E5%BA%A6"><span class="toc-text">先把五个词放回各自的维度</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%B1%BB%E5%88%AB-vs-%E5%AE%9E%E4%BE%8B%EF%BC%9AECU-%E6%98%AF%E2%80%9D%E6%89%8B%E6%9C%BA%E2%80%9D%E8%BF%99%E4%B8%AA%E8%AF%8D"><span class="toc-text">类别 vs 实例：ECU 是”手机”这个词</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%9B%92%E5%AD%90%E3%80%81%E8%8A%AF%E7%89%87%E3%80%81%E5%86%85%E6%A0%B8%EF%BC%9A%E4%B8%89%E5%B1%82%E7%A1%AC%E4%BB%B6"><span class="toc-text">盒子、芯片、内核：三层硬件</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#MPU-%E4%B8%8E-MCU%EF%BC%9A%E8%A7%92%E8%89%B2%EF%BC%8C%E4%B8%8D%E6%98%AF%E5%B9%B4%E4%BB%A3"><span class="toc-text">MPU 与 MCU：角色，不是年代</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#SoC-%E4%B8%8D%E6%98%AF%E2%80%9D%E5%A4%9A%E6%A0%B8-CPU%E2%80%9D"><span class="toc-text">SoC 不是”多核 CPU”</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8A%9F%E8%83%BD%E5%9F%9F%E4%B8%8E%E5%8C%BA%E5%9F%9F%E6%8E%A7%E5%88%B6%E5%99%A8%EF%BC%9A%E4%B8%A4%E5%A5%97%E6%AD%A3%E4%BA%A4%E7%9A%84%E5%9D%90%E6%A0%87"><span class="toc-text">功能域与区域控制器：两套正交的坐标</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E2%80%9C%E5%9F%9F%E2%80%9D%E5%AD%97%E8%BF%98%E6%9C%89%E7%AC%AC%E4%BA%8C%E7%A7%8D%E6%84%8F%E6%80%9D"><span class="toc-text">“域”字还有第二种意思</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#A-%E6%A0%B8-M-%E6%A0%B8%EF%BC%9A%E5%8E%86%E5%8F%B2%E5%8C%85%E8%A2%B1%E4%B8%8B%E7%9A%84%E8%A7%92%E8%89%B2%E5%90%8D"><span class="toc-text">A 核 &#x2F; M 核：历史包袱下的角色名</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E5%A5%97%E4%B8%8D%E6%89%93%E6%9E%B6%E7%9A%84%E8%AF%B4%E6%B3%95"><span class="toc-text">一套不打架的说法</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%93%E8%AE%BA%E4%B8%8E%E5%8F%AF%E5%A4%8D%E7%94%A8%E8%A6%81%E7%82%B9"><span class="toc-text">结论与可复用要点</span></a></li></ol>
+    </div>
+</div>
+
+    
+</div>
+
+
+<div class="search-field" id="search-field" role="dialog" aria-modal="true" aria-label="搜索文章">
+    <div class="search-bg" id="search-bg"></div>
+    <div class="search-container">
+        <div class="search-input">
+            <button id="esc-search" type="button" aria-label="关闭搜索"><i class="icon-fanhui iconfont"></i></button>
+            <input id="search-input" type="search" placeholder="输入关键词，按 Enter 搜索" autocomplete="off"/>
+            <button id="begin-search" type="button">搜索</button>
+        </div>
+        <div class="search-result-container" id="search-result-container">
+
+        </div>
+    </div>
+</div>
+
+    </div>
+    
+    <div class="index-middle">
+        <!-- Main Content -->
+        <div class="post-container">
+    <div class="post-title">
+        ECU、域控、SoC、MPU、MCU：一套不打架的名词体系
+    </div>
+
+<div class="post-meta">
+        <!-- <span class="attr">发布于：<span>2026-12-05 22:30:00</span></span> -->
+        <span class="attr">发布于：<span>2026-12-05</span></span>
+        
+        <span class="attr">标签：/
+        
+        <a class="tag" href="/tags/#车载架构" title="车载架构">车载架构</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#ECU" title="ECU">ECU</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#SoC" title="SoC">SoC</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#MPU" title="MPU">MPU</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#MCU" title="MCU">MCU</a>
+        <span>/</span>
+        
+        
+        </span>
+        <span class="attr">访问：<span id="busuanzi_value_page_pv"></span>
+</span>
+</span>
+    </div>
+    <div id="toc-mobile" class="toc-article toc-mobile">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+        <button type="button" class="toc-mobile-toggle" aria-expanded="false" aria-controls="toc-mobile-list">展开</button>
+        
+    </div>
+    <div id="toc-mobile-list" class="toc-mobile-list">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%88%E6%8A%8A%E4%BA%94%E4%B8%AA%E8%AF%8D%E6%94%BE%E5%9B%9E%E5%90%84%E8%87%AA%E7%9A%84%E7%BB%B4%E5%BA%A6"><span class="toc-text">先把五个词放回各自的维度</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%B1%BB%E5%88%AB-vs-%E5%AE%9E%E4%BE%8B%EF%BC%9AECU-%E6%98%AF%E2%80%9D%E6%89%8B%E6%9C%BA%E2%80%9D%E8%BF%99%E4%B8%AA%E8%AF%8D"><span class="toc-text">类别 vs 实例：ECU 是”手机”这个词</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%9B%92%E5%AD%90%E3%80%81%E8%8A%AF%E7%89%87%E3%80%81%E5%86%85%E6%A0%B8%EF%BC%9A%E4%B8%89%E5%B1%82%E7%A1%AC%E4%BB%B6"><span class="toc-text">盒子、芯片、内核：三层硬件</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#MPU-%E4%B8%8E-MCU%EF%BC%9A%E8%A7%92%E8%89%B2%EF%BC%8C%E4%B8%8D%E6%98%AF%E5%B9%B4%E4%BB%A3"><span class="toc-text">MPU 与 MCU：角色，不是年代</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#SoC-%E4%B8%8D%E6%98%AF%E2%80%9D%E5%A4%9A%E6%A0%B8-CPU%E2%80%9D"><span class="toc-text">SoC 不是”多核 CPU”</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8A%9F%E8%83%BD%E5%9F%9F%E4%B8%8E%E5%8C%BA%E5%9F%9F%E6%8E%A7%E5%88%B6%E5%99%A8%EF%BC%9A%E4%B8%A4%E5%A5%97%E6%AD%A3%E4%BA%A4%E7%9A%84%E5%9D%90%E6%A0%87"><span class="toc-text">功能域与区域控制器：两套正交的坐标</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E2%80%9C%E5%9F%9F%E2%80%9D%E5%AD%97%E8%BF%98%E6%9C%89%E7%AC%AC%E4%BA%8C%E7%A7%8D%E6%84%8F%E6%80%9D"><span class="toc-text">“域”字还有第二种意思</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#A-%E6%A0%B8-M-%E6%A0%B8%EF%BC%9A%E5%8E%86%E5%8F%B2%E5%8C%85%E8%A2%B1%E4%B8%8B%E7%9A%84%E8%A7%92%E8%89%B2%E5%90%8D"><span class="toc-text">A 核 &#x2F; M 核：历史包袱下的角色名</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E5%A5%97%E4%B8%8D%E6%89%93%E6%9E%B6%E7%9A%84%E8%AF%B4%E6%B3%95"><span class="toc-text">一套不打架的说法</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%93%E8%AE%BA%E4%B8%8E%E5%8F%AF%E5%A4%8D%E7%94%A8%E8%A6%81%E7%82%B9"><span class="toc-text">结论与可复用要点</span></a></li></ol>
+    </div>
+</div>
+
+    <div class="post-content ">
+        <p>同一块板子，在需求会上可能被叫成 ECU、域控制器、SoC、MPU、MCU，甚至还会冒出”A 核””M 核”。每个人说的都不是同一个东西，但听起来又都像。多数争论不是谁不懂，而是把不同维度混在了一句话里。</p>
+<p>把维度拆开，这些词其实不打架。</p>
+<span id="more"></span>
+
+<h2 id="先把五个词放回各自的维度"><a href="#先把五个词放回各自的维度" class="headerlink" title="先把五个词放回各自的维度"></a>先把五个词放回各自的维度</h2><table>
+<thead>
+<tr>
+<th>词</th>
+<th>回答的问题</th>
+<th>典型说法</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>ECU</td>
+<td>这是哪一类东西</td>
+<td>电控单元的统称</td>
+</tr>
+<tr>
+<td>域控制器 &#x2F; 区域控制器</td>
+<td>这是哪一个盒子</td>
+<td>中央计算平台、区域控制器</td>
+</tr>
+<tr>
+<td>SoC &#x2F; MCU</td>
+<td>盒子里用的是什么芯片</td>
+<td>应用 SoC、安全 MCU</td>
+</tr>
+<tr>
+<td>MPU &#x2F; MCU</td>
+<td>盒子里谁在算什么角色</td>
+<td>应用侧、实时侧</td>
+</tr>
+<tr>
+<td>功能域</td>
+<td>这块业务归谁负责</td>
+<td>车控、座舱、智驾</td>
+</tr>
+</tbody></table>
+<p>MPU 和 MCU 各出现了两次，因为它们既能指芯片类型，也能指角色分工。先把维度分开，后面的争论会少很多。</p>
+<h2 id="类别-vs-实例：ECU-是”手机”这个词"><a href="#类别-vs-实例：ECU-是”手机”这个词" class="headerlink" title="类别 vs 实例：ECU 是”手机”这个词"></a>类别 vs 实例：ECU 是”手机”这个词</h2><p>ECU 是 Electronic Control Unit 的缩写，是所有电控单元的统称。它像”手机”这个词：能指一类东西，但没人会拿”手机”当具体型号。</p>
+<p>车上的具体盒子有自己的名字：中央计算平台、区域控制器、电池管理单元、网关……它们都是 ECU 的实例。这些名字大多按”功能定位 + Controller &#x2F; Unit &#x2F; System”的方式起，多个同类盒子再用位置前缀区分，比如前区域、后区域。指具体对象时，说它的正式名字；只有讨论类别、统计数量、讲通用规律时，才用 ECU。</p>
+<p>把类别当实例，就会出现”这个 ECU 和那个 ECU 通信”这种说了等于没说的话。</p>
+<h2 id="盒子、芯片、内核：三层硬件"><a href="#盒子、芯片、内核：三层硬件" class="headerlink" title="盒子、芯片、内核：三层硬件"></a>盒子、芯片、内核：三层硬件</h2><p>从整车往下拆：整车 → 域控制器 &#x2F; 区域控制器（盒子）→ SoC 或 MCU（芯片）→ CPU 内核。</p>
+<p>盒子是能独立安装、独立供电的硬件实体；芯片焊在盒子的 PCB 上；内核在芯片里面。三层混着说，就会出现”这个 ECU 里有四个 ECU”这种绕口令。一个盒子可以有多颗芯片，一颗芯片内部也可以有多个核，指代前先确认自己在说哪一层。</p>
+<h2 id="MPU-与-MCU：角色，不是年代"><a href="#MPU-与-MCU：角色，不是年代" class="headerlink" title="MPU 与 MCU：角色，不是年代"></a>MPU 与 MCU：角色，不是年代</h2><table>
+<thead>
+<tr>
+<th>维度</th>
+<th>MCU</th>
+<th>MPU（微处理器）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>内存管理</td>
+<td>通常只有内存保护单元，无 MMU</td>
+<td>有 MMU，可跑 Linux</td>
+</tr>
+<tr>
+<td>算力</td>
+<td>核数少、主频低</td>
+<td>多核、高算力</td>
+</tr>
+<tr>
+<td>功能安全</td>
+<td>常配锁步，可到 ASIL-D</td>
+<td>一般在 ASIL-B 及以下</td>
+</tr>
+<tr>
+<td>确定性</td>
+<td>强</td>
+<td>弱</td>
+</tr>
+<tr>
+<td>典型系统</td>
+<td>RTOS、裸机</td>
+<td>Linux、QNX、Android</td>
+</tr>
+</tbody></table>
+<p>这不是两代硬件，是两种用法。MCU 追求确定性和安全，MPU 追求算力和生态。</p>
+<p>所以一块板可以两边都有：实时控制交给 MCU 侧，应用逻辑、网络协议栈、服务框架交给 MPU 侧，中间用核间通信协作。区域控制器通常只需要 MCU 侧；中央计算平台这类既要算力又要实时和安全的盒子，才会同时存在两侧。</p>
+<p>为什么要混搭：安全与实时只能靠锁步 MCU 保证，不能交给 Linux；算力和生态又只能靠应用核加富操作系统。用虚拟化把两边隔开，一颗 SoC 就能同时满足两类诉求，省板子、省线束、省成本。</p>
+<p>三个常见误解：</p>
+<ol>
+<li>“MPU 就是 A 核。” MPU 是角色，用 A 类核是因为这个角色需要算力和富操作系统，不是因为叫 MPU 就一定是 A 核。</li>
+<li>“MCU 就是 M 核。” MCU 是功能定位，内核可能是 R 类核，也可能是专有实时核。</li>
+<li>“每个盒子里都有 MPU 和 MCU。” 取决于盒子定位，不是标配。</li>
+</ol>
+<p>还有一个命名坑：MPU 也常被用来指 Memory Protection Unit，内存保护单元。看上下文，一个是处理器角色，一个是芯片里的硬件模块。</p>
+<h2 id="SoC-不是”多核-CPU”"><a href="#SoC-不是”多核-CPU”" class="headerlink" title="SoC 不是”多核 CPU”"></a>SoC 不是”多核 CPU”</h2><p>SoC 是 System on Chip，一颗芯片里集成了 CPU 核、GPU &#x2F; NPU、存储控制器、外设控制器和总线。”这颗 SoC 是四核”通常只说了它的应用核簇，没说完。</p>
+<p>同一颗 SoC 内部往往就是异构的：几个应用核跑 Linux 或虚拟化，几个实时核跑安全监控和电源状态机，再加图像处理、AI 推理、网络加速。它们所在的电源域都可能不同，主域关了，安全岛还能醒。</p>
+<p>所以”SoC 里有几个 MCU”这种问题不奇怪：按角色分，一颗 SoC 里确实可能同时有 MCU 类和 MPU 类。把 SoC 当成”一个大 CPU”，后面看电源域、启动链、虚拟化时会处处对不上。</p>
+<h2 id="功能域与区域控制器：两套正交的坐标"><a href="#功能域与区域控制器：两套正交的坐标" class="headerlink" title="功能域与区域控制器：两套正交的坐标"></a>功能域与区域控制器：两套正交的坐标</h2><p>功能域按”负责什么”切：车控、座舱、智驾、车身……一个功能域通常同时有功能归属、资源归属和电源 &#x2F; 唤醒边界，能单独上电、下电、唤醒。</p>
+<p>区域控制器按”装在车哪儿”切：前、后、左、右，就近接传感器和执行器，再通过骨干网连到中央计算。它管的是物理区域的 IO、网关和配电。</p>
+<p>两套坐标是正交的。一个功能域的功能可以分散在多个盒子、多颗芯片上；一个盒子也可能同时承担多个域的职责。比如安全 MCU 除了做本域的控制，还可能帮另一个域管电源时序。</p>
+<p>把功能域当成硬件包含关系，就会问出”这个域控制器里面是不是包含了那个域”。更准确的说法是：谁负责这个功能，谁提供这颗芯片，谁管这段电源。</p>
+<h2 id="“域”字还有第二种意思"><a href="#“域”字还有第二种意思" class="headerlink" title="“域”字还有第二种意思"></a>“域”字还有第二种意思</h2><p>文档里的”域”经常有两种用法：功能域，按业务切；芯片物理域，按电源 &#x2F; 复位分区切。后者是芯片内部的电源域、复位域、低功耗域，和业务功能没有一一对应关系。</p>
+<p>看到”域”先问一句：是功能域还是电源域。同一个句子里出现两个”域”时，先标清楚是哪一个，能省掉很多歧义。</p>
+<h2 id="A-核-M-核：历史包袱下的角色名"><a href="#A-核-M-核：历史包袱下的角色名" class="headerlink" title="A 核 &#x2F; M 核：历史包袱下的角色名"></a>A 核 &#x2F; M 核：历史包袱下的角色名</h2><p>A、R、M 本来是内核类别：A 类偏应用，有 MMU，跑 Linux、Android 或虚拟化；R 类偏实时，确定性好；M 类偏微控制器，资源少，常跑裸机或小型 RTOS。</p>
+<p>但在项目里，”A 核””M 核”经常已经变成角色名。芯片换代后，原来叫 M 核的那摊业务可能跑到了 R 类核上，大家还是叫它 M 核；原来叫 A 核的业务跑到了新的应用核上，名字也没变。</p>
+<p>所以听到”A 核 &#x2F; M 核”，先确认说的是内核类型还是角色分工。如果是角色，直接说”应用侧””实时侧”，比抱着旧名字清楚。</p>
+<h2 id="一套不打架的说法"><a href="#一套不打架的说法" class="headerlink" title="一套不打架的说法"></a>一套不打架的说法</h2><table>
+<thead>
+<tr>
+<th>想说什么</th>
+<th>建议说法</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>类别</td>
+<td>“这类控制器”</td>
+</tr>
+<tr>
+<td>具体盒子</td>
+<td>“中央计算平台””区域控制器”</td>
+</tr>
+<tr>
+<td>芯片</td>
+<td>“应用 SoC””安全 MCU”</td>
+</tr>
+<tr>
+<td>处理器角色</td>
+<td>“MPU 侧””MCU 侧”，或”应用侧””实时侧”</td>
+</tr>
+<tr>
+<td>内核类型</td>
+<td>“A 类核””R 类核””M 类核”</td>
+</tr>
+<tr>
+<td>功能</td>
+<td>“车控功能域””座舱功能域”</td>
+</tr>
+<tr>
+<td>位置</td>
+<td>“前区域””后区域”</td>
+</tr>
+</tbody></table>
+<h2 id="结论与可复用要点"><a href="#结论与可复用要点" class="headerlink" title="结论与可复用要点"></a>结论与可复用要点</h2><p>名词打架，通常不是词汇量不够，而是维度没对齐。开口前先问四个问题：说的是类别还是实例？盒子还是芯片？角色还是内核？功能还是位置？</p>
+<p>四个问题答完，大部分”这个 ECU 和那个 SoC 的 MPU 核”式句子，自己就散了。先对齐维度再讨论，比纠正用词更有效。</p>
+
+        
+        <br />
+        
+    </div>
+</div>
+
+    </div>
+</div>
+
+<footer class="footer">
+    <ul class="list-inline text-center">
+        
+
+        
+
+        
+
+        
+
+        
+
+    </ul>
+
+    
+
+    <div class="footer-bottom">
+        <span class="footer-stats">
+            <span class="footer-stat" title="总访问量">
+                <span class="footer-stat-value" id="busuanzi_value_site_pv"></span>
+                <span class="footer-stat-label">次访问</span>
+            </span>
+            <span class="footer-stat-divider"></span>
+            <span class="footer-stat" title="访客数">
+                <span class="footer-stat-value" id="busuanzi_value_site_uv"></span>
+                <span class="footer-stat-label">位访客</span>
+            </span>
+        </span>
+        <span class="footer-copyright">
+            由 <a target="_blank" rel="noopener" href="https://hexo.io/">Hexo</a> 强力驱动 · 主题 <a target="_blank" rel="noopener" href="https://github.com/wu3227834/hexo-theme-aerlume">Aerlume</a>
+        </span>
+    </div>
+</footer>
+
+
+
+<script>
+    // We expose some of the variables needed by the front end
+    window.hexo_search_path = "search.json"
+    window.hexo_root = "/"
+    window.isPost = true
+</script>
+
+<script src="/js/index.js"></script>
+
+
+<!-- 不蒜子统计 - 异步加载 -->
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+
+<!-- 代码复制 / 查看源码 - 按需延迟加载（自包含，无外部依赖） -->
+<script>
+(function() {
+    function loadClipboard() {
+        if (document.querySelector('.highlight')) {
+            var s = document.createElement('script');
+            s.src = '/js/clipboard.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadClipboard);
+    } else {
+        loadClipboard();
+    }
+})();
+</script>
+
+<!-- 图片灯箱 - 按需加载 -->
+
+<script>
+(function() {
+    function loadLightbox() {
+        var container = document.querySelector('.post-content') || document.querySelector('.index-middle');
+        if (container && container.querySelector('img')) {
+            var s = document.createElement('script');
+            s.src = '/js/lightbox.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadLightbox);
+    } else {
+        loadLightbox();
+    }
+})();
+</script>
+
+
+<!-- 评论系统 - giscus -->
+
+
+</body>
+</html>
