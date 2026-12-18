@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang=zh-CN>
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- SEO：canonical 防重复内容 -->
+    <link rel="canonical" href="http://dax-7.github.io/2026/12/18/feishu-bot-job-application-tracker/">
+
+    <!-- SEO：聚合页 noindex,follow 避免稀释主文章权重 -->
+    
+
+    <!-- SEO：description / keywords -->
+    <meta name="description" content="投完简历打开表格、找列、对字段太打断节奏。这套工作流把入口换成手机飞书里的一句话：机器人收消息，智能体抽字段、查重、写多维表格。这篇讲它的链路、从三张表砍到一张表的取舍、指令里的业务规则，以及实测的 token 账本和已知限制。">
+    <meta name="keywords" content="Embedded Linux, Edge AI, C++, Linux，Jetson, NXP">
+
+    <!-- SEO：Open Graph -->
+    <meta property="og:title" content="投完简历说一句话：用飞书机器人和智能体记录实习与秋招投递 | Dax&amp;#39;s Tech Blog">
+    <meta property="og:description" content="投完简历打开表格、找列、对字段太打断节奏。这套工作流把入口换成手机飞书里的一句话：机器人收消息，智能体抽字段、查重、写多维表格。这篇讲它的链路、从三张表砍到一张表的取舍、指令里的业务规则，以及实测的 token 账本和已知限制。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="http://dax-7.github.io/2026/12/18/feishu-bot-job-application-tracker/">
+    <meta property="og:site_name" content="Dax&#39;s Tech Blog">
+    <meta property="og:locale" content="zh_CN">
+    
+    <meta property="article:author" content="Dax">
+    <meta property="article:published_time" content="2026-12-18T11:00:00.000Z">
+    
+    
+
+    <!-- SEO：Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="投完简历说一句话：用飞书机器人和智能体记录实习与秋招投递 | Dax&amp;#39;s Tech Blog">
+    <meta name="twitter:description" content="投完简历打开表格、找列、对字段太打断节奏。这套工作流把入口换成手机飞书里的一句话：机器人收消息，智能体抽字段、查重、写多维表格。这篇讲它的链路、从三张表砍到一张表的取舍、指令里的业务规则，以及实测的 token 账本和已知限制。">
+
+    <!-- RSS 订阅 -->
+    <link rel="alternate" type="application/rss+xml" title="Dax&#39;s Tech Blog" href="/atom.xml">
+
+    <!-- 分页 prev/next 信号 -->
+    
+    
+    <link rel="next" href="http://dax-7.github.io/">
+    
+
+    <link rel="shortcut icon" href="/img/favicon.ico">
+
+    <title>投完简历说一句话：用飞书机器人和智能体记录实习与秋招投递 | Dax&#39;s Tech Blog</title>
+
+    <!-- JSON-LD 结构化数据 -->
+    
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "http://dax-7.github.io/2026/12/18/feishu-bot-job-application-tracker/"
+      },
+      "headline": "投完简历说一句话：用飞书机器人和智能体记录实习与秋招投递",
+      "description": "投完简历打开表格、找列、对字段太打断节奏。这套工作流把入口换成手机飞书里的一句话：机器人收消息，智能体抽字段、查重、写多维表格。这篇讲它的链路、从三张表砍到一张表的取舍、指令里的业务规则，以及实测的 token 账本和已知限制。",
+      "author": {
+        "@type": "Person",
+        "name": "Dax"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Dax&#39;s Tech Blog"
+      },
+      "datePublished": "2026-12-18T11:00:00.000Z"
+    }
+    </script>
+    
+
+    <!-- 资源提示：提前建立连接 -->
+    <link rel="preconnect" href="https://at.alicdn.com" crossorigin>
+    <link rel="dns-prefetch" href="//busuanzi.ibruce.info">
+
+    <!-- 关键 CSS：主样式同步加载 -->
+    
+<link rel="stylesheet" href="/css/aerlume.css">
+
+
+    <style>@font-face{font-family:'Aerlume Local';src:url('/fonts/TsangerYuYangT_W03_W03.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}:root{--aerlume-local-font:'Aerlume Local'}</style>
+
+    <!-- iconfont 异步加载 -->
+    <link rel="preload" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://at.alicdn.com/t/font_620856_28hi1hpxx24.css"></noscript>
+
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+<body>
+
+<div class="site-nav-toggle" id="site-nav-toggle">
+    <button type="button" aria-controls="nav-content" aria-expanded="false" aria-label="打开站点导航">
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+        <span class="btn-bar"></span>
+    </button>
+</div>
+
+<div class="index-about">
+    <i> 随便记记 </i>
+</div>
+
+<div class="index-about-mobile">
+    <i>随便记记</i>
+</div>
+
+<div class="index-container">
+    
+    <div class="index-left is-collapsed">
+        <div class="nav is-collapsed" id="nav">
+    <button class="nav-toggle-btn" id="nav-toggle-btn" title="展开导航">
+        <svg class="nav-toggle-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+        <svg class="nav-toggle-icon-collapse" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <line x1="8" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="18" x2="20" y2="18"></line>
+        </svg>
+    </button>
+    <div class="avatar-name">
+        
+        <div class="avatar radius">
+            <img src="/img/makima_head.png" />
+        </div>
+        
+        <div class="name">
+            <i>Dax</i>
+        </div>
+    </div>
+    <div class="contents" id="nav-content" aria-label="站点导航">
+        <ul>
+            <li >
+                <a href="/">
+                    <i class="iconfont icon-shouye1"></i>
+                    <span>主页</span>
+                </a>
+            </li>
+            <li >
+                <a href="/tags">
+                    <i class="iconfont icon-biaoqian1"></i>
+                    <span>标签</span>
+                </a>
+            </li>
+            <li >
+                <a href="/archives">
+                    <i class="iconfont icon-guidang2"></i>
+                    <span>存档</span>
+                </a>
+            </li>
+            <li >
+                <a href="/about/">
+                    <i class="iconfont icon-guanyu2"></i>
+                    <span>关于</span>
+                </a>
+            </li>
+            
+            <li>
+                <button id="search" type="button" aria-label="搜索文章" aria-haspopup="dialog">
+                    <i class="iconfont icon-sousuo1"></i>
+                    <span>搜索</span>
+                </button>
+            </li>
+            
+        </ul>
+    </div>
+    
+        <div id="toc" class="toc-article">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+    </div>
+    <div id="" class="">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%A3%9E%E4%B9%A6%E6%9C%BA%E5%99%A8%E4%BA%BA%E6%8C%82%E4%B8%AA%E6%A8%A1%E5%9E%8B-Key-%E8%A1%8C%E4%B8%8D%E8%A1%8C"><span class="toc-text">飞书机器人挂个模型 Key 行不行</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A1%A8%E7%BB%93%E6%9E%84%EF%BC%9A%E4%BB%8E%E4%B8%89%E5%BC%A0%E8%A1%A8%E7%A0%8D%E5%88%B0%E4%B8%80%E5%BC%A0%E8%A1%A8"><span class="toc-text">表结构：从三张表砍到一张表</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8C%87%E4%BB%A4%E5%B0%B1%E6%98%AF%E8%BF%99%E5%A5%97%E5%B7%A5%E4%BD%9C%E6%B5%81%E7%9A%84%E4%BB%A3%E7%A0%81"><span class="toc-text">指令就是这套工作流的代码</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Token-%E8%B4%A6%E6%9C%AC%EF%BC%9A%E5%A4%A7%E5%A4%B4%E5%9C%A8%E4%B8%8A%E4%B8%8B%E6%96%87%EF%BC%8C%E4%B8%8D%E5%9C%A8%E5%9B%9E%E5%A4%8D"><span class="toc-text">Token 账本：大头在上下文，不在回复</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%B8%A9%E8%BF%87%E7%9A%84%E5%9D%91%E4%B8%8E%E7%8E%B0%E5%9C%A8%E7%9A%84%E9%99%90%E5%88%B6"><span class="toc-text">踩过的坑与现在的限制</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BB%93%E5%BA%93%E9%87%8C%E6%9C%89%E4%BB%80%E4%B9%88"><span class="toc-text">仓库里有什么</span></a></li></ol>
+    </div>
+</div>
+
+    
+</div>
+
+
+<div class="search-field" id="search-field" role="dialog" aria-modal="true" aria-label="搜索文章">
+    <div class="search-bg" id="search-bg"></div>
+    <div class="search-container">
+        <div class="search-input">
+            <button id="esc-search" type="button" aria-label="关闭搜索"><i class="icon-fanhui iconfont"></i></button>
+            <input id="search-input" type="search" placeholder="输入关键词，按 Enter 搜索" autocomplete="off"/>
+            <button id="begin-search" type="button">搜索</button>
+        </div>
+        <div class="search-result-container" id="search-result-container">
+
+        </div>
+    </div>
+</div>
+
+    </div>
+    
+    <div class="index-middle">
+        <!-- Main Content -->
+        <div class="post-container">
+    <div class="post-title">
+        投完简历说一句话：用飞书机器人和智能体记录实习与秋招投递
+    </div>
+
+<div class="post-meta">
+        <!-- <span class="attr">发布于：<span>2026-12-18 19:00:00</span></span> -->
+        <span class="attr">发布于：<span>2026-12-18</span></span>
+        
+        <span class="attr">标签：/
+        
+        <a class="tag" href="/tags/#智能体" title="智能体">智能体</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#飞书" title="飞书">飞书</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#多维表格" title="多维表格">多维表格</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#自动化" title="自动化">自动化</a>
+        <span>/</span>
+        
+        <a class="tag" href="/tags/#lark-cli" title="lark-cli">lark-cli</a>
+        <span>/</span>
+        
+        
+        </span>
+        <span class="attr">访问：<span id="busuanzi_value_page_pv"></span>
+</span>
+</span>
+    </div>
+    <div id="toc-mobile" class="toc-article toc-mobile">
+    <div class="toc-heading">
+        <span>目录</span>
+        
+        <button type="button" class="toc-mobile-toggle" aria-expanded="false" aria-controls="toc-mobile-list">展开</button>
+        
+    </div>
+    <div id="toc-mobile-list" class="toc-mobile-list">
+    <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%A3%9E%E4%B9%A6%E6%9C%BA%E5%99%A8%E4%BA%BA%E6%8C%82%E4%B8%AA%E6%A8%A1%E5%9E%8B-Key-%E8%A1%8C%E4%B8%8D%E8%A1%8C"><span class="toc-text">飞书机器人挂个模型 Key 行不行</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A1%A8%E7%BB%93%E6%9E%84%EF%BC%9A%E4%BB%8E%E4%B8%89%E5%BC%A0%E8%A1%A8%E7%A0%8D%E5%88%B0%E4%B8%80%E5%BC%A0%E8%A1%A8"><span class="toc-text">表结构：从三张表砍到一张表</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8C%87%E4%BB%A4%E5%B0%B1%E6%98%AF%E8%BF%99%E5%A5%97%E5%B7%A5%E4%BD%9C%E6%B5%81%E7%9A%84%E4%BB%A3%E7%A0%81"><span class="toc-text">指令就是这套工作流的代码</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Token-%E8%B4%A6%E6%9C%AC%EF%BC%9A%E5%A4%A7%E5%A4%B4%E5%9C%A8%E4%B8%8A%E4%B8%8B%E6%96%87%EF%BC%8C%E4%B8%8D%E5%9C%A8%E5%9B%9E%E5%A4%8D"><span class="toc-text">Token 账本：大头在上下文，不在回复</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%B8%A9%E8%BF%87%E7%9A%84%E5%9D%91%E4%B8%8E%E7%8E%B0%E5%9C%A8%E7%9A%84%E9%99%90%E5%88%B6"><span class="toc-text">踩过的坑与现在的限制</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BB%93%E5%BA%93%E9%87%8C%E6%9C%89%E4%BB%80%E4%B9%88"><span class="toc-text">仓库里有什么</span></a></li></ol>
+    </div>
+</div>
+
+    <div class="post-content ">
+        <blockquote>
+<p>投了星河科技，后端开发，秋招，base 杭州，投递入口 BOSS直聘，一面，面试问了项目细节和 C++，薪资 20k</p>
+</blockquote>
+<p>把这句话发给飞书里的机器人，过几秒收到一条回执，多维表格里就多出一行：公司、岗位、类型、地点、入口、轮次都归好了位，面试内容和薪资进了备注。</p>
+<span id="more"></span>
+
+<p>实习和秋招那阵子，投完一家随手记一笔本来是件小事。但真做起来，打开表格、找对列、对齐日期，每一步都在打断节奏；拖几天再补，面试问了什么、走的是哪个入口，已经记不全了。这套工作流想解决的就是这个：把录入成本压到”说一句话”，剩下的抽取、查重、写表交给智能体和一张固定的多维表格。</p>
+<p>项目已经整理成公开模板：<a target="_blank" rel="noopener" href="https://github.com/Dax-7/job-application-tracker">Dax-7&#x2F;job-application-tracker</a>。下面说的是它实际跑起来的样子，以及中间改过哪些设计。示例里的公司名和数据都是虚构的。</p>
+<h2 id="飞书机器人挂个模型-Key-行不行"><a href="#飞书机器人挂个模型-Key-行不行" class="headerlink" title="飞书机器人挂个模型 Key 行不行"></a>飞书机器人挂个模型 Key 行不行</h2><p>最开始的想法很直接：飞书机器人能不能直接挂个 DeepSeek API，把对话内容填进表格？</p>
+<p>不行。自建机器人本质上是消息的出入口，能收能发；”听懂这句话 → 拆出公司&#x2F;岗位&#x2F;轮次 → 查重 → 写表”需要一个常驻服务来做。即便自己写服务，也要顺带实现事件订阅、会话与消息去重、失败重试、密钥管理，外加全部字段映射和纠错规则——改一次字段就得改一次代码。</p>
+<p>所以选了另一条路：机器人只当入口，理解、判断和写表的逻辑放到智能体的指令里。平台（这里的实现用的是 Multica）把飞书消息渠道做成了原生能力，扫码授权加平台长连接，不需要公网 IP，也不用自己维护一个机器人桥服务。智能体跑在一台常驻主机的 runtime 上，不依赖个人电脑开机；模型留空就走 runtime 默认，常驻主机上装的是 OpenCode，配置的默认模型是 DeepSeek。</p>
+<p>整条链路：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line">手机飞书私聊</span><br><span class="line">   │</span><br><span class="line">   ▼</span><br><span class="line">飞书机器人（消息渠道，平台长连接）</span><br><span class="line">   │  转成一段会话，触发一次智能体运行</span><br><span class="line">   ▼</span><br><span class="line">智能体「投递记录员」@ 常驻主机 runtime</span><br><span class="line">   │  lark-cli（应用身份 --as bot）</span><br><span class="line">   ▼</span><br><span class="line">飞书多维表格「投递记录」</span><br></pre></td></tr></table></figure>
+
+<p>真正写表的是飞书官方 CLI <code>lark-cli</code>，以自建应用的机器人身份调用多维表格 API。这里有个容易混淆的点：飞书里和你对话的机器人，是扫码绑定消息渠道时创建或授权的应用；而 <code>lark-cli</code> 用的是另一个自建应用，两者互不干扰。服务器上既不需要飞书桌面客户端，也不需要浏览器登录，能通过 HTTPS 访问飞书开放平台就行。</p>
+<p>凭证也有讲究。<code>lark-cli</code> 的应用凭证保存在常驻主机上当前系统用户的目录里，同一台机器上所有智能体运行共用一份，不需要每个智能体各配一遍。全程用应用身份（bot token），令牌自动续期，服务器上不用放个人令牌。中间排查过一次 <code>missing_scope</code>，最后发现是个人用户身份的令牌缺多维表格权限——但这条链路根本不走用户身份，所以对写表没有影响。</p>
+<h2 id="表结构：从三张表砍到一张表"><a href="#表结构：从三张表砍到一张表" class="headerlink" title="表结构：从三张表砍到一张表"></a>表结构：从三张表砍到一张表</h2><p>第一版按”规范”做了三张表：<code>投递记录</code>（14 列）、<code>面试记录</code>、<code>公司库</code>，之间还有双向关联。用了几天就发现问题：</p>
+<ul>
+<li>字段太多（方向、批次、渠道、简历版本、薪资……），每次录入大部分是空的；</li>
+<li>面试复盘、公司信息分散在三个库里，更新状态要来回跳；</li>
+<li>真正高频的其实只有八项。</li>
+</ul>
+<p>于是全部收敛成一张 <code>投递记录</code> 表，八列，外加一个系统自动维护的「更新时间」：</p>
+<table>
+<thead>
+<tr>
+<th>列</th>
+<th>类型 &#x2F; 取值</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>公司名称</td>
+<td>文本（主字段）</td>
+<td>必填</td>
+</tr>
+<tr>
+<td>岗位名称</td>
+<td>文本</td>
+<td>必填</td>
+</tr>
+<tr>
+<td>类型</td>
+<td>单选：实习 &#x2F; 秋招</td>
+<td>两条线靠它区分</td>
+</tr>
+<tr>
+<td>base地点</td>
+<td>文本</td>
+<td>北京 &#x2F; 上海 &#x2F; 杭州 &#x2F; 西安……</td>
+</tr>
+<tr>
+<td>投递入口</td>
+<td>文本</td>
+<td>官网链接、BOSS直聘、公众号、内推都可以写</td>
+</tr>
+<tr>
+<td>轮次</td>
+<td>单选：投递 &#x2F; 笔试 &#x2F; 一面 &#x2F; 二面 &#x2F; 三面 &#x2F; HR面 &#x2F; Offer &#x2F; 挂 &#x2F; 已拒</td>
+<td>一条记录跟着进度改</td>
+</tr>
+<tr>
+<td>备注</td>
+<td>长文本</td>
+<td>面试复盘、薪资、内推人、部门方向等都在这里</td>
+</tr>
+<tr>
+<td>投递时间</td>
+<td>日期</td>
+<td><code>yyyy-MM-dd</code></td>
+</tr>
+<tr>
+<td>更新时间</td>
+<td>系统字段</td>
+<td>自动维护，视图里默认隐藏</td>
+</tr>
+</tbody></table>
+<p>几个小决定：</p>
+<ul>
+<li><strong>轮次把结局也放进选项</strong>。从投递到 Offer、挂、已拒，变化只改这一个字段，不再单独设「结果」列。想拆也行，拆开的好处是能统计面试轮次，代价是多一次维护。</li>
+<li><strong>投递入口是纯文本而不是 URL 字段</strong>。很多人是 BOSS 直聘、公众号或内推投的，不一定是链接。</li>
+<li><strong>提前批 &#x2F; 正式批先写备注</strong>。真遇到高频需求再加「批次」列。</li>
+<li>视图做了两个：<code>全部投递</code>（表格，按上面的列顺序）和 <code>投递看板</code>（按轮次分栏，一眼看哪家在面试、哪家已经结束）。</li>
+</ul>
+<p>字段少不等于信息少。备注是长文本，不会截断；面试复盘越写越长也没有问题。至于列宽，目前 API 改不了，在飞书里手动拖一下就好。</p>
+<h2 id="指令就是这套工作流的代码"><a href="#指令就是这套工作流的代码" class="headerlink" title="指令就是这套工作流的代码"></a>指令就是这套工作流的代码</h2><p>没有业务代码，规则全部写在智能体指令里，模板在仓库的 <code>agent/instructions.md</code>。核心就这几条：</p>
+<ol>
+<li><strong>最低必填是公司名称 + 岗位名称</strong>。缺了先追问，不编造。</li>
+<li><strong>没提到的字段不猜</strong>。「类型」可以从措辞推断：提到实习 &#x2F; 实习生就归实习，提到秋招 &#x2F; 校招 &#x2F; 正式批就归秋招；推不出来就留空或问一句。</li>
+<li><strong>查重键是公司名称 + 岗位名称</strong>。写入前先用 <code>lark-cli base +record-search</code> 按公司名搜一遍，命中同一岗位就更新原记录，否则新建。同一家公司投两个岗位，是两条记录。</li>
+<li><strong>默认值只在明确时推断</strong>。说「投了」默认轮次是「投递」，没提日期就用当天。</li>
+<li><strong>其他信息一律进备注，只追加不覆盖</strong>。面试问题、复盘、薪资、内推人、转正机会，全写备注；更新备注时保留原文，在末尾追加。</li>
+<li><strong>更新只改提到的字段</strong>，其余保持原值；删除记录必须先得到明确确认。</li>
+<li><strong>高频信息主动申请加列</strong>。同一类备注信息出现 3 次及以上（比如薪资、内推码、面试时间），智能体在回复里提议新增栏目，说明栏名、字段类型和理由，用户明确同意后才动表结构。</li>
+<li><strong>边界写死</strong>：只操作这一个多维表格的 <code>投递记录</code> 表；不往任何群聊、文档或外部服务转发投递信息；CLI 报错原样报告，不静默重试或换方案。</li>
+</ol>
+<p>第 7 条是实际用下来最舒服的一条。表结构不靠拍脑袋一次设计到底，而是让真实输入说话：一类信息反复出现，说明它值得单独成列；偶尔出现，放备注就够了。智能体负责提议，拍板还是人来做。</p>
+<h2 id="Token-账本：大头在上下文，不在回复"><a href="#Token-账本：大头在上下文，不在回复" class="headerlink" title="Token 账本：大头在上下文，不在回复"></a>Token 账本：大头在上下文，不在回复</h2><p>跑了一段时间后看了几次飞书触发的运行用量（OpenCode + DeepSeek）：</p>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>输入 tokens</th>
+<th>缓存读取</th>
+<th>输出 tokens</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>简单录入</td>
+<td>约 3–4k</td>
+<td>约 110–160k</td>
+<td>约 0.5–0.8k</td>
+</tr>
+<tr>
+<td>带工具调用 &#x2F; 校验</td>
+<td>约 25k</td>
+<td>约 160k</td>
+<td>约 2k</td>
+</tr>
+</tbody></table>
+<p>结论很明确：<strong>上下文占了几乎全部</strong>（系统提示、绑定的技能、指令、对话历史），回复的输出只占 0.5%–1% 左右，而且输出里还包含思考过程和工具调用参数。</p>
+<p>由此有过一次讨论：既然目的是省 token，能不能让智能体别在平台的对话里回，只在飞书里回？查完之后否掉了。飞书里收到的那条回复，就是平台会话里那条回复本身，渠道只是把它转发出去，不会为飞书再调一次模型；平台也没有”只回飞书、不写会话”的开关。真要绕开原生渠道，只能自建机器人桥：给写表用的自建应用补上 IM 发消息权限、配置长连接事件订阅，再写一个常驻服务转发消息——多维护一个服务，还会多出工具调用，token 只会更多。</p>
+<p>真想省的话，有效的做法是：</p>
+<ul>
+<li>对话变长了在飞书里发 <code>/new</code> 或 <code>/clear</code> 重置上下文；</li>
+<li>把确认回复缩短成一行；</li>
+<li>精简绑定的技能（比如 <code>lark-cli</code> 技能每次运行都会加载整个说明）；</li>
+<li>选便宜的快速模型。</li>
+</ul>
+<h2 id="踩过的坑与现在的限制"><a href="#踩过的坑与现在的限制" class="headerlink" title="踩过的坑与现在的限制"></a>踩过的坑与现在的限制</h2><ul>
+<li><strong>回复会同时出现在飞书和平台会话里</strong>。这是原生渠道的设计，同一条消息两边都留记录，不影响使用，也不额外花 token。如果确实只想在飞书看到，就得走自建桥，代价见上一节。</li>
+<li><strong>一个 Bot 只能绑定一个智能体</strong>，多个智能体要多个 Bot。</li>
+<li><strong>新连接目前只支持中国大陆版飞书</strong>。</li>
+<li><strong>智能体所在 runtime 必须在线</strong>。常驻主机重启后，Multica daemon 要能自动拉起，建议交给 systemd 之类的服务管理。</li>
+<li><strong>在服务器上装 CLI 可能卡权限</strong>。全局 <code>node_modules</code> 不可写、又没有免密 sudo 时，<code>npm install -g @larksuite/cli</code> 会失败，改用用户级前缀 <code>--prefix ~/.local</code>，再把 <code>~/.local/bin</code> 放进 PATH 即可，不需要 root。</li>
+<li><strong>表要双方都能访问</strong>。以机器人身份建的表，要把自己加为 <code>full_access</code> 协作者；以个人身份建的表，要把机器人应用加为协作者。只有一方有权限，表现就是”能搜到表但写不进去”。</li>
+</ul>
+<h2 id="仓库里有什么"><a href="#仓库里有什么" class="headerlink" title="仓库里有什么"></a>仓库里有什么</h2><p>模板仓库不包含任何真实投递数据、真实公司名、Base Token、App ID &#x2F; Secret，示例全是虚构的。可以直接拿走的部分：</p>
+<ul>
+<li><code>agent/instructions.md</code>：智能体指令模板，替换三个占位符（Base Token、Table ID、表格链接）就能用；</li>
+<li><code>agent/setup.md</code>：从飞书应用权限、<code>lark-cli</code> 安装与凭证、常驻主机 runtime，到创建智能体、扫码绑定飞书渠道的完整步骤；</li>
+<li><code>schema/fields.json</code> + <code>scripts/create_base.sh</code>：字段定义和一键建表脚本，建表的同时配好表格视图和按轮次分栏的看板；</li>
+<li><code>docs/</code>：设计取舍、字段说明、日常用法和排障；</li>
+<li><code>examples/sample-messages.md</code>：虚构公司名的输入 → 预期记录示例。</li>
+</ul>
+<p>回头看，这套东西的价值不在用了多新的技术，而在于每个环节都足够薄：入口用现成的消息渠道，大脑是指令，手是官方 CLI，数据就一张八列的表。改规则改的是文字，加字段先看真实输入是否重复出现。如果哪天需求变了，把那张表和那份指令一起换掉就行，没有多少沉没成本。</p>
+
+        
+        <br />
+        
+    </div>
+</div>
+
+    </div>
+</div>
+
+<footer class="footer">
+    <ul class="list-inline text-center">
+        
+
+        
+
+        
+
+        
+
+        
+
+    </ul>
+
+    
+
+    <div class="footer-bottom">
+        <span class="footer-stats">
+            <span class="footer-stat" title="总访问量">
+                <span class="footer-stat-value" id="busuanzi_value_site_pv"></span>
+                <span class="footer-stat-label">次访问</span>
+            </span>
+            <span class="footer-stat-divider"></span>
+            <span class="footer-stat" title="访客数">
+                <span class="footer-stat-value" id="busuanzi_value_site_uv"></span>
+                <span class="footer-stat-label">位访客</span>
+            </span>
+        </span>
+        <span class="footer-copyright">
+            由 <a target="_blank" rel="noopener" href="https://hexo.io/">Hexo</a> 强力驱动 · 主题 <a target="_blank" rel="noopener" href="https://github.com/wu3227834/hexo-theme-aerlume">Aerlume</a>
+        </span>
+    </div>
+</footer>
+
+
+
+<script>
+    // We expose some of the variables needed by the front end
+    window.hexo_search_path = "search.json"
+    window.hexo_root = "/"
+    window.isPost = true
+</script>
+
+<script src="/js/index.js"></script>
+
+
+<!-- 不蒜子统计 - 异步加载 -->
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+
+<!-- 代码复制 / 查看源码 - 按需延迟加载（自包含，无外部依赖） -->
+<script>
+(function() {
+    function loadClipboard() {
+        if (document.querySelector('.highlight')) {
+            var s = document.createElement('script');
+            s.src = '/js/clipboard.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadClipboard);
+    } else {
+        loadClipboard();
+    }
+})();
+</script>
+
+<!-- 图片灯箱 - 按需加载 -->
+
+<script>
+(function() {
+    function loadLightbox() {
+        var container = document.querySelector('.post-content') || document.querySelector('.index-middle');
+        if (container && container.querySelector('img')) {
+            var s = document.createElement('script');
+            s.src = '/js/lightbox.js';
+            document.body.appendChild(s);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadLightbox);
+    } else {
+        loadLightbox();
+    }
+})();
+</script>
+
+
+<!-- 评论系统 - giscus -->
+
+
+</body>
+</html>
