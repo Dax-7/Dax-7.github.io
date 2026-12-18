@@ -85,7 +85,96 @@
 
 
 
-<meta name="generator" content="Hexo 8.1.2"></head>
+<meta name="generator" content="Hexo 8.1.2"><style id="home-pager-pages-style">
+.pager .pager-pages-item {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pager .pager-pages {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.pager .pager-summary {
+  font-size: 12px;
+  line-height: 1.2;
+  color: #979797;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.pager .pager-page-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pager .pager-page-item {
+  display: flex;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pager .pager-page {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background-color: transparent;
+  color: #4A4A4A;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+.pager a.pager-page:hover {
+  color: #2F3339;
+  background-color: #F3F5F7;
+  border-color: #E5E7EB;
+}
+.pager a.pager-page:active {
+  background-color: #EDEFF2;
+}
+.pager a.pager-page:focus-visible {
+  outline: 2px solid #4990E2;
+  outline-offset: 2px;
+}
+.pager .pager-page.is-current {
+  color: #FFFFFF;
+  background-color: #4990E2;
+  border-color: #4990E2;
+  cursor: default;
+}
+@media screen and (max-width: 680px) {
+  .pager .pager-pages {
+    gap: 4px;
+  }
+  .pager .pager-summary {
+    font-size: 11px;
+  }
+  .pager .pager-page {
+    min-width: 28px;
+    height: 28px;
+    padding: 0 6px;
+    font-size: 12px;
+  }
+}
+</style>
+</head>
 
 <body>
 
@@ -208,13 +297,13 @@
                             </a>
                             <span>/</span>
                             
-                            <a class="tag" href="/tags/#CAN FD" title="CAN FD">
-                                CAN FD
+                            <a class="tag" href="/tags/#车载网络" title="车载网络">
+                                车载网络
                             </a>
                             <span>/</span>
                             
-                            <a class="tag" href="/tags/#车载网络" title="车载网络">
-                                车载网络
+                            <a class="tag" href="/tags/#CAN FD" title="CAN FD">
+                                CAN FD
                             </a>
                             <span>/</span>
                             
@@ -309,7 +398,8 @@
         </li>
         
             
-                <li class="next is-disabled">
+                <li class="pager-pages-item"><nav class="pager-pages" aria-label="页码导航"><span class="pager-summary">第 3 / 3 页</span><ol class="pager-page-list"><li class="pager-page-item"><a class="pager-page" href="/" aria-label="第 1 页，共 3 页">1</a></li><li class="pager-page-item"><a class="pager-page" href="/page/2/" aria-label="第 2 页，共 3 页">2</a></li><li class="pager-page-item"><span class="pager-page is-current" aria-current="page" aria-label="第 3 页，共 3 页">3</span></li></ol></nav></li>
+<li class="next is-disabled">
                     <span class="pager-text">
                         <span class="pager-label">下一页</span>
                         <span class="pager-sub">已是最后一页</span>
